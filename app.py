@@ -352,11 +352,11 @@ st.sidebar.download_button(
 st.sidebar.markdown("---")
 st.sidebar.info(
     "**5 nhóm lưu lượng hỗ trợ:**\n"
-    "- `BENIGN`: bình thường\n"
-    "- `DDoS`: dội yêu cầu giả\n"
-    "- `DoS Slowhttptest`: làm nghẽn bằng kết nối chậm\n"
-    "- `PortScan`: dò quét cổng\n"
-    "- `Web Attack Brute Force`: dò mật khẩu web"
+    "- `BENIGN` – bình thường\n"
+    "- `DDoS` – dội yêu cầu giả\n"
+    "- `DoS Slowhttptest` – làm nghẽn bằng kết nối chậm\n"
+    "- `PortScan` – dò quét cổng\n"
+    "- `Web Attack Brute Force` – dò mật khẩu web"
 )
 
 # --- ĐỌC DỮ LIỆU ---
