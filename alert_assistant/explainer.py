@@ -1,4 +1,4 @@
-"""Gọi LLM để giải thích cảnh báo; luôn có playbook dự phòng."""
+"""Gọi LLM để giải thích cảnh báo bằng ngôn ngữ dễ hiểu; luôn có playbook dự phòng."""
 
 import copy
 import hashlib
@@ -11,6 +11,14 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from alert_assistant.feature_info import (
+    LAY_DESCRIPTIONS,
+    LABEL_VI,
+    confidence_words,
+    feature_meaning,
+    friendly_name,
+)
+
 
 LOGGER = logging.getLogger(__name__)
 PLAYBOOK_PATH = Path(__file__).with_name("playbooks.json")
@@ -18,7 +26,15 @@ with PLAYBOOK_PATH.open(encoding="utf-8") as file:
     PLAYBOOKS = json.load(file)
 
 _CACHE = {}
-_REQUIRED_OUTPUT_KEYS = {"giai_thich", "muc_do", "goi_y_xu_ly"}
+_REQUIRED_OUTPUT_KEYS = {
+    "tom_tat",
+    "vi_du_doi_thuong",
+    "vi_sao_nghi_ngo",
+    "anh_huong",
+    "viec_can_lam",
+}
+MODES = {"de_hieu", "chuyen_sau"}
+DEFAULT_MODE = "de_hieu"
 
 MAX_ATTEMPTS = 4  # 1 lần gọi + tối đa 3 lần thử lại
 BASE_WAIT_SECONDS = 10  # chờ 10s, 20s, 40s (tối đa MAX_WAIT_SECONDS)
@@ -54,6 +70,26 @@ def _numeric_value(value, field_name):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{field_name} phải là số.")
     return value
+
+
+def _normalize_reasons(raw_reasons):
+    """Chỉ giữ các trường chữ/số đơn giản, cắt ngắn để không phình prompt."""
+    if not isinstance(raw_reasons, list):
+        return []
+    reasons = []
+    for item in raw_reasons[:5]:
+        if not isinstance(item, dict):
+            continue
+        reason = {}
+        for key in ("ten", "so_sanh", "y_nghia"):
+            value = item.get(key, "")
+            reason[key] = value[:200] if isinstance(value, str) else ""
+        try:
+            reason["ty_le"] = int(item.get("ty_le", 0))
+        except (TypeError, ValueError):
+            reason["ty_le"] = 0
+        reasons.append(reason)
+    return reasons
 
 
 def _normalize_prediction(prediction):
@@ -105,11 +141,17 @@ def _normalize_prediction(prediction):
             raise ValueError(f"Không gửi trường định danh/thời gian tuyệt đối: {name!r}.")
         flow_metrics[name] = _numeric_value(value, f"flow_metrics[{name!r}]")
 
+    mode = prediction.get("mode", DEFAULT_MODE)
+    if mode not in MODES:
+        mode = DEFAULT_MODE
+
     return {
         "label": label,
         "probability": probability,
         "top_features": top_features,
         "flow_metrics": flow_metrics,
+        "reasons": _normalize_reasons(prediction.get("reasons")),
+        "mode": mode,
     }
 
 
@@ -128,16 +170,46 @@ def _cache_key(prediction):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _reasons_or_default(prediction):
+    """Nếu app chưa dịch SHAP thì tự dịch tạm, không đưa tên cột thô cho chế độ dễ hiểu."""
+    if prediction["reasons"]:
+        return prediction["reasons"]
+    return [
+        {
+            "ten": friendly_name(item["feature"]),
+            "so_sanh": "",
+            "y_nghia": feature_meaning(item["feature"]),
+            "ty_le": 0,
+        }
+        for item in prediction["top_features"]
+    ]
+
+
 def _build_prompt(prediction, playbook):
-    return {
-        "prediction": prediction,
-        "playbook": playbook,
+    label = prediction["label"]
+    data = {
+        "che_do": prediction["mode"],
+        "loai_tan_cong": LABEL_VI.get(label, label),
+        "vi_du_doi_thuong_goi_y": LAY_DESCRIPTIONS.get(label, ""),
+        "do_chac_chan": confidence_words(prediction["probability"]),
+        "dau_hieu_chinh": _reasons_or_default(prediction),
+        "mo_ta_playbook": playbook.get("mo_ta_ngan", ""),
+        "buoc_xu_ly_playbook": playbook.get("buoc_xu_ly", []),
         "output_contract": {
-            "giai_thich": "Giải thích ngắn bằng tiếng Việt, chỉ dựa trên dữ liệu đã cho.",
-            "muc_do": "Phải khớp chính xác muc_do_nghiem_trong của playbook.",
-            "goi_y_xu_ly": "Danh sách 3 đến 5 bước phòng thủ, cần người vận hành xác minh.",
+            "tom_tat": "1 câu, dưới 20 từ, nói chuyện gì đang xảy ra.",
+            "vi_du_doi_thuong": "1 câu so sánh với đời thường.",
+            "vi_sao_nghi_ngo": "mảng 2-3 câu ngắn, dựa trên dau_hieu_chinh.",
+            "anh_huong": "1 câu về tác động tới khách hàng hoặc dịch vụ nếu không xử lý.",
+            "viec_can_lam": "mảng 3-5 bước, mỗi bước bắt đầu bằng động từ và ghi rõ ai làm.",
         },
     }
+    if prediction["mode"] == "chuyen_sau":
+        data["chi_so_ky_thuat"] = {
+            "probability": round(prediction["probability"], 4),
+            "top_features": prediction["top_features"],
+            "flow_metrics": prediction["flow_metrics"],
+        }
+    return data
 
 
 def _reasoning_effort(endpoint):
@@ -154,6 +226,36 @@ def _reasoning_effort(endpoint):
     return "low" if "generativelanguage.googleapis.com" in endpoint else None
 
 
+_SYSTEM_COMMON = (
+    "Bạn là trợ lý an ninh mạng của một công ty fintech, giúp đội vận hành hiểu cảnh báo. "
+    "Chỉ dùng thông tin được cung cấp; không bịa IP, thời gian, nguyên nhân hay bằng chứng. "
+    "Không đổi loại tấn công đã dự đoán. Nếu bằng chứng chưa đủ, hãy nói rõ. "
+    "Mọi gợi ý chỉ là đề xuất, cần con người xác minh trước khi làm. "
+    "Chỉ trả về duy nhất một JSON hợp lệ, không bọc trong ```, với đúng năm khóa: "
+    "tom_tat (string), vi_du_doi_thuong (string), vi_sao_nghi_ngo (mảng 2-3 string), "
+    "anh_huong (string), viec_can_lam (mảng 3-5 string)."
+)
+
+_SYSTEM_DE_HIEU = (
+    _SYSTEM_COMMON
+    + " Người đọc có thể là nhân viên vận hành, quản lý hoặc người không chuyên IT. "
+    "Viết tiếng Việt đơn giản, câu ngắn dưới 25 từ, như đang giải thích cho đồng nghiệp ở phòng ban khác. "
+    "Không nhắc tên cột dữ liệu, không nói về SHAP hay mô hình, không dùng số thập phân. "
+    "Nói độ chắc chắn bằng lời, đúng theo do_chac_chan. "
+    "Nếu buộc phải dùng thuật ngữ, giải thích ngay bằng ví dụ đời thường. "
+    "Mỗi bước trong viec_can_lam bắt đầu bằng động từ và ghi rõ ai làm "
+    "(đội vận hành, đội mạng hoặc quản lý), ví dụ: 'Đội mạng: bật giới hạn số yêu cầu...'."
+)
+
+_SYSTEM_CHUYEN_SAU = (
+    _SYSTEM_COMMON
+    + " Người đọc là kỹ sư an ninh mạng. Được dùng thuật ngữ chuyên ngành và dẫn chứng số liệu "
+    "trong chi_so_ky_thuat, nhưng vẫn viết ngắn gọn, mỗi ý một câu. "
+    "Với vi_sao_nghi_ngo, nêu tên đặc trưng kỹ thuật cùng giá trị cụ thể. "
+    "Với viec_can_lam, nêu thao tác kỹ thuật cụ thể và ai thực hiện."
+)
+
+
 def _request_llm(prompt_data):
     endpoint = os.environ.get("LLM_BASE_URL", "").strip()
     model = os.environ.get("LLM_MODEL", "").strip()
@@ -162,17 +264,11 @@ def _request_llm(prompt_data):
         raise LLMConfigurationError("Cần cấu hình LLM_BASE_URL và LLM_MODEL.")
 
     system_prompt = (
-        "Bạn là trợ lý giải thích cảnh báo an ninh mạng cho đội vận hành. "
-        "Chỉ giải thích dựa trên prediction, flow_metrics và playbook được cung cấp; "
-        "không bịa IP, thời gian, nguyên nhân, sự kiện hay bằng chứng không có trong dữ liệu. "
-        "Không tự đổi hoặc suy diễn lại label dự đoán. Nếu bằng chứng chưa đủ, hãy nói rõ "
-        "điều đó trong giai_thich. Mức độ phải giữ đúng playbook. Chỉ đưa gợi ý phòng thủ "
-        "cần con người xác minh; không tự thực thi hành động. Trả về duy nhất JSON hợp lệ "
-        "với đúng ba khóa: giai_thich (string), muc_do (string), goi_y_xu_ly (mảng 3-5 string)."
+        _SYSTEM_CHUYEN_SAU if prompt_data.get("che_do") == "chuyen_sau" else _SYSTEM_DE_HIEU
     )
     payload = {
         "model": model,
-        "temperature": 0,
+        "temperature": 0.2,
         "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -187,10 +283,9 @@ def _request_llm(prompt_data):
         payload["reasoning_effort"] = reasoning_effort
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}",
-    "User-Agent": "Mozilla/5.0",
-}
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0",
+    }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     request = Request(endpoint, data=body, headers=headers, method="POST")
@@ -206,42 +301,87 @@ def _request_llm(prompt_data):
     return content
 
 
+def _extract_json_text(content):
+    """Bóc JSON ra khỏi phản hồi nếu model lỡ bọc trong ```json ... ``` hoặc thêm lời dẫn."""
+    text = content.strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        return text[start : end + 1]
+    return text
+
+
+def _clean_list(value, low, high, field_name):
+    if not isinstance(value, list):
+        raise LLMResponseError(f"{field_name} phải là mảng.")
+    items = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    if not low <= len(items) <= high:
+        raise LLMResponseError(f"{field_name} cần có từ {low} đến {high} ý dạng chuỗi.")
+    return items
+
+
+def _clean_text(value, field_name):
+    if not isinstance(value, str) or not value.strip():
+        raise LLMResponseError(f"{field_name} phải là chuỗi không rỗng.")
+    return value.strip()
+
+
 def _validate_response(content, playbook):
     try:
-        result = json.loads(content)
+        result = json.loads(_extract_json_text(content))
     except json.JSONDecodeError as error:
         raise LLMResponseError("LLM trả về JSON không hợp lệ.") from error
-    if not isinstance(result, dict) or set(result) != _REQUIRED_OUTPUT_KEYS:
-        raise LLMResponseError("JSON phải có đúng ba khóa giai_thich, muc_do, goi_y_xu_ly.")
-    if not isinstance(result["giai_thich"], str) or not result["giai_thich"].strip():
-        raise LLMResponseError("giai_thich phải là chuỗi không rỗng.")
-    if result["muc_do"] != playbook["muc_do_nghiem_trong"]:
-        raise LLMResponseError("LLM đã thay đổi mức độ so với playbook.")
-    suggestions = result["goi_y_xu_ly"]
-    if (
-        not isinstance(suggestions, list)
-        or not 3 <= len(suggestions) <= 5
-        or not all(isinstance(item, str) and item.strip() for item in suggestions)
-    ):
-        raise LLMResponseError("goi_y_xu_ly cần có từ 3 đến 5 bước dạng chuỗi.")
-    return result
+    if not isinstance(result, dict) or not _REQUIRED_OUTPUT_KEYS <= set(result):
+        raise LLMResponseError(
+            "JSON phải có đủ năm khóa tom_tat, vi_du_doi_thuong, vi_sao_nghi_ngo, "
+            "anh_huong, viec_can_lam."
+        )
+    tom_tat = _clean_text(result["tom_tat"], "tom_tat")
+    vi_du = _clean_text(result["vi_du_doi_thuong"], "vi_du_doi_thuong")
+    vi_sao = _clean_list(result["vi_sao_nghi_ngo"], 1, 4, "vi_sao_nghi_ngo")
+    anh_huong = _clean_text(result["anh_huong"], "anh_huong")
+    viec_can_lam = _clean_list(result["viec_can_lam"], 3, 5, "viec_can_lam")
+    return {
+        "tom_tat": tom_tat,
+        "vi_du_doi_thuong": vi_du,
+        "vi_sao_nghi_ngo": vi_sao,
+        "anh_huong": anh_huong,
+        "viec_can_lam": viec_can_lam,
+        # Mức độ luôn lấy từ playbook, LLM không được đổi
+        "muc_do": playbook["muc_do_nghiem_trong"],
+        # Giữ hai khóa cũ để các phần khác của hệ thống vẫn dùng được
+        "giai_thich": f"{tom_tat} {vi_du}",
+        "goi_y_xu_ly": viec_can_lam,
+    }
 
 
 def _playbook_fallback(prediction, playbook, error):
-    evidence = ", ".join(
-        f"{item['feature']}={item['value']}" for item in prediction["top_features"]
+    label = prediction["label"]
+    lay = LAY_DESCRIPTIONS.get(label, "")
+    tom_tat = (
+        f"Hệ thống phát hiện dấu hiệu {LABEL_VI.get(label, label)} "
+        f"và đánh giá là {confidence_words(prediction['probability'])}."
     )
-    explanation = (
-        f"Mô hình dự đoán {prediction['label']} với xác suất "
-        f"{prediction['probability']:.1%}. Playbook mô tả: {playbook['mo_ta_ngan']} "
-        f"Tín hiệu được cung cấp: {evidence or 'không có feature chi tiết'}. "
-        "Đây là cảnh báo cần xác minh, không tự nó chứng minh đã xảy ra xâm nhập."
-    )
+    vi_du = f"Hiểu đơn giản: {lay}." if lay else playbook.get("mo_ta_ngan", "")
+    vi_sao = []
+    for reason in _reasons_or_default(prediction)[:3]:
+        line = reason["ten"]
+        if reason["so_sanh"]:
+            line += f" {reason['so_sanh']}"
+        vi_sao.append(line + ".")
+    steps = list(playbook["buoc_xu_ly"])
     return {
-        "label": prediction["label"],
-        "giai_thich": explanation,
+        "label": label,
+        "tom_tat": tom_tat,
+        "vi_du_doi_thuong": vi_du,
+        "vi_sao_nghi_ngo": vi_sao,
+        "anh_huong": (
+            "Nếu không xử lý kịp thời, dịch vụ hoặc dữ liệu có thể bị ảnh hưởng. "
+            "Đây là cảnh báo cần người vận hành xác minh."
+        ),
+        "viec_can_lam": steps,
+        "giai_thich": f"{tom_tat} {vi_du}".strip(),
         "muc_do": playbook["muc_do_nghiem_trong"],
-        "goi_y_xu_ly": list(playbook["buoc_xu_ly"]),
+        "goi_y_xu_ly": steps,
         "nguon": "playbook_fallback",
         "ghi_chu": (
             f"Không dùng được phản hồi LLM ({type(error).__name__}: {error}); "
@@ -270,7 +410,12 @@ def _retry_wait_seconds(error, attempt):
 
 
 def explain_alert(prediction):
-    """Giải thích cảnh báo qua LLM; thử lại có chờ rồi dùng playbook dự phòng."""
+    """Giải thích cảnh báo qua LLM; thử lại có chờ rồi dùng playbook dự phòng.
+
+    prediction nhận thêm hai trường tùy chọn:
+      - mode: "de_hieu" (mặc định) hoặc "chuyen_sau"
+      - reasons: danh sách lý do đã dịch từ SHAP (xem feature_info.build_reasons)
+    """
     normalized = _normalize_prediction(prediction)
     key = _cache_key(normalized)
     if key in _CACHE:
