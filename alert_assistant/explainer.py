@@ -186,7 +186,11 @@ def _request_llm(prompt_data):
     if reasoning_effort:
         payload["reasoning_effort"] = reasoning_effort
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
+    headers = {
+    "Content-Type": "application/json",
+    "Authorization": f"Bearer {api_key}",
+    "User-Agent": "Mozilla/5.0",
+}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     request = Request(endpoint, data=body, headers=headers, method="POST")
