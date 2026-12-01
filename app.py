@@ -54,8 +54,14 @@ st.markdown(
 html, body, [class*="css"], .stApp, p, div, span, label, input, select, textarea, button, table {
     font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
-code, pre {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important; }
+code {
+    font-family: inherit !important; font-size: 0.88em !important;
+    background: #FCE4F1 !important; color: var(--momo-dark) !important;
+    padding: 1px 8px !important; border-radius: 999px !important;
+}
+section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] li, section[data-testid="stSidebar"] label {
+    font-size: 0.9rem !important; color: var(--momo-text) !important;
 }
 span[data-testid="stIconMaterial"], .material-symbols-rounded {
     font-family: 'Material Symbols Rounded' !important;
@@ -131,7 +137,7 @@ h1, h2, h3 { color: var(--momo-dark) !important; font-weight: 700 !important; le
 
 /* ---------- Biểu đồ phân bố ---------- */
 .bars { background: #FFFFFF; border: 1px solid var(--momo-border); border-radius: 14px; padding: 16px 20px; margin-top: 8px; }
-.bar-row { display: grid; grid-template-columns: 250px 1fr 90px; gap: 14px; align-items: center; padding: 6px 0; }
+.bar-row { display: grid; grid-template-columns: 300px 1fr 90px; gap: 14px; align-items: center; padding: 6px 0; }
 .bar-label { font-size: 0.9rem; font-weight: 500; }
 .bar-track { background: #F3F4F6; border-radius: 999px; height: 12px; overflow: hidden; }
 .bar-fill { height: 12px; border-radius: 999px; }
@@ -207,6 +213,7 @@ div.stDownloadButton > button:hover { background-color: #FCE4F1 !important; }
 button:focus-visible { outline: 3px solid #F5C2DF !important; outline-offset: 2px; }
 
 div[data-testid="stAlert"], div[data-testid="stDataFrame"] { border-radius: 14px !important; }
+div[data-testid="stAlert"] { margin-top: 12px; }
 div[data-testid="stExpander"] { border-radius: 12px; border-color: var(--momo-border); background: #FFFFFF; }
 
 #MainMenu {visibility: hidden;}
@@ -336,7 +343,7 @@ uploaded_file = st.sidebar.file_uploader(
 
 default_df = get_default_sample_df(feature_names)
 st.sidebar.download_button(
-    label="⬇️ Tải file CSV mẫu để dùng thử",
+    label="⬇️ Tải CSV mẫu để thử",
     data=default_df.to_csv(index=False).encode("utf-8"),
     file_name="momo_soc_sample_flows.csv",
     mime="text/csv",
@@ -532,16 +539,21 @@ else:
                     st.dataframe(shap_df, width="stretch", hide_index=True)
 
             with col_right:
-                vi_du = explanation.get("vi_du_doi_thuong") or LAY_DESCRIPTIONS.get(label, "")
-                tom_tat = explanation.get("tom_tat") or explanation.get("giai_thich", "")
-                md(
-                    f"""
+                if explanation.get("tom_tat"):
+                    vi_du = explanation.get("vi_du_doi_thuong") or LAY_DESCRIPTIONS.get(label, "")
+                    md(
+                        f"""
 <div class="ai-hero">
-<div class="ai-headline">{esc(tom_tat)}</div>
+<div class="ai-headline">{esc(explanation["tom_tat"])}</div>
 <div class="ai-analogy">💡 {esc(vi_du)}</div>
 </div>
 """
-                )
+                    )
+                else:
+                    md(
+                        f'<div class="ai-block"><div class="ai-block-title">Giải thích</div>'
+                        f'<div class="todo-text">{esc(explanation.get("giai_thich", ""))}</div></div>'
+                    )
 
                 vi_sao = explanation.get("vi_sao_nghi_ngo", [])
                 if vi_sao:
