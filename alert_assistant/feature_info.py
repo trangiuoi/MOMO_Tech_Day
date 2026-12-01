@@ -50,7 +50,7 @@ FEATURE_INFO = {
     ),
     "Fwd Packets Length Total": (
         "Tổng dung lượng dữ liệu gửi đi",
-        "Dung lượng quá ít so với số lần kết nối cho thấy chưa có trao đổi nội dung thật.",
+        "Dung lượng rất ít cho thấy luồng này chưa trao đổi nội dung thật.",
     ),
     "Fwd Seg Size Min": (
         "Kích thước đoạn dữ liệu gửi đi nhỏ nhất",
