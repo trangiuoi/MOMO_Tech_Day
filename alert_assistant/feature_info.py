@@ -12,7 +12,7 @@ from pathlib import Path
 LABEL_VI = {
     "BENIGN": "Lưu lượng bình thường",
     "DDoS": "Dội yêu cầu giả hàng loạt (DDoS)",
-    "DoS Slowhttptest": "Làm nghẽn dịch vụ bằng kết nối chậm (Slowhttptest)",
+    "DoS Slowhttptest": "Làm nghẽn bằng kết nối chậm (Slowhttptest)",
     "PortScan": "Dò quét cổng hệ thống (PortScan)",
     "Web Attack Brute Force": "Dò mật khẩu trang web (Brute Force)",
 }
