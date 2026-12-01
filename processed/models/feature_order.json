@@ -1,0 +1,22 @@
+[
+  "Fwd Packet Length Mean",
+  "Fwd Packet Length Max",
+  "Fwd Packets Length Total",
+  "Packet Length Mean",
+  "Init Fwd Win Bytes",
+  "Flow IAT Max",
+  "Fwd Header Length",
+  "Fwd IAT Mean",
+  "Flow Packets/s",
+  "Fwd IAT Std",
+  "Flow Duration",
+  "Total Fwd Packets",
+  "Packet Length Max",
+  "Fwd Seg Size Min",
+  "Flow IAT Std",
+  "Flow IAT Mean",
+  "Bwd Packet Length Max",
+  "Init Bwd Win Bytes",
+  "Packet Length Variance",
+  "Bwd Packets/s"
+]

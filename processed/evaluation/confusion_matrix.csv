@@ -1,0 +1,6 @@
+,BENIGN,DDoS,DoS Slowhttptest,PortScan,Web Attack Brute Force
+BENIGN,309999,14,41,3,7
+DDoS,12,25591,0,0,0
+DoS Slowhttptest,1,0,1045,0,0
+PortScan,3,0,0,386,2
+Web Attack Brute Force,3,0,0,1,290

@@ -1,0 +1,81 @@
+{
+  "BENIGN": {
+    "mo_ta_ngan": "Mô hình xếp luồng vào lớp bình thường; đây không phải bằng chứng rằng hệ thống chắc chắn an toàn.",
+    "muc_do_nghiem_trong": "Thấp",
+    "buoc_xu_ly": [
+      "Đối chiếu kết quả với log ứng dụng, firewall và giám sát hiện có.",
+      "Kiểm tra các cảnh báo khác cùng thời điểm trước khi đóng sự cố.",
+      "Tiếp tục theo dõi nếu có dấu hiệu bất thường ở hệ thống khác.",
+      "Ghi nhận kết quả và ngưỡng mô hình để đánh giá false negative."
+    ],
+    "dau_hieu_nhan_biet": [
+      "Mô hình dự đoán BENIGN.",
+      "Các feature được cung cấp không đủ để tự xác nhận toàn bộ hệ thống an toàn.",
+      "Cần đối chiếu với log và bối cảnh vận hành."
+    ]
+  },
+  "DDoS": {
+    "mo_ta_ngan": "Lưu lượng có thể phù hợp với kiểu từ chối dịch vụ phân tán, làm suy giảm khả năng phục vụ.",
+    "muc_do_nghiem_trong": "Cao",
+    "buoc_xu_ly": [
+      "Xác minh mức tăng lưu lượng và ảnh hưởng dịch vụ bằng dashboard, flow log và giám sát hạ tầng.",
+      "Đối chiếu nhiều nguồn và đích trong cửa sổ thời gian; không kết luận chỉ từ một dự đoán.",
+      "Kích hoạt quy trình chống DDoS đã được phê duyệt, như rate limit hoặc dịch vụ scrubbing.",
+      "Phối hợp với đội mạng/nhà cung cấp và ưu tiên duy trì dịch vụ thiết yếu.",
+      "Lưu log, mốc thời gian và thay đổi cấu hình để phục vụ điều tra."
+    ],
+    "dau_hieu_nhan_biet": [
+      "Lưu lượng hoặc tốc độ gói tăng bất thường so với baseline.",
+      "Nhiều nguồn cùng gửi tới một dịch vụ hoặc đích.",
+      "Độ trễ, lỗi hoặc mức sử dụng tài nguyên tăng; cần xác minh bằng telemetry."
+    ]
+  },
+  "DoS Slowhttptest": {
+    "mo_ta_ngan": "Lưu lượng có thể phù hợp với kiểu giữ kết nối HTTP chậm, làm cạn tài nguyên kết nối của dịch vụ.",
+    "muc_do_nghiem_trong": "Cao",
+    "buoc_xu_ly": [
+      "Kiểm tra số kết nối đồng thời, thời lượng kết nối và tài nguyên máy chủ bằng log/monitoring.",
+      "Xác minh ảnh hưởng tới dịch vụ và loại trừ tải hợp lệ hoặc sự cố ứng dụng.",
+      "Áp dụng giới hạn timeout/kết nối theo quy trình đã được kiểm thử.",
+      "Bật biện pháp bảo vệ tại reverse proxy/WAF nếu có và theo dõi tác động tới người dùng hợp lệ.",
+      "Lưu bằng chứng và chuyển đội ứng cứu nếu mức ảnh hưởng tiếp tục tăng."
+    ],
+    "dau_hieu_nhan_biet": [
+      "Thời lượng hoặc số lượng kết nối đồng thời cao bất thường.",
+      "Tài nguyên kết nối bị chiếm dụng trong khi thông lượng hữu ích thấp.",
+      "Dịch vụ phản hồi chậm hoặc từ chối kết nối; cần xác nhận bằng log."
+    ]
+  },
+  "PortScan": {
+    "mo_ta_ngan": "Lưu lượng có thể phù hợp với hoạt động dò cổng để tìm dịch vụ mạng đang mở.",
+    "muc_do_nghiem_trong": "Trung bình",
+    "buoc_xu_ly": [
+      "Đối chiếu nguồn, đích và các cổng được chạm tới trong firewall/flow log.",
+      "Kiểm tra xem nguồn có phải scanner nội bộ hoặc hoạt động kiểm thử được phê duyệt không.",
+      "Nếu chưa được phép, giới hạn hoặc chặn nguồn theo quy trình và đánh giá ảnh hưởng trước khi áp dụng.",
+      "Kiểm tra dịch vụ lộ ra ngoài và rà soát log đăng nhập/ứng dụng liên quan.",
+      "Ghi nhận thời điểm, phạm vi và chuyển cấp nếu phát hiện hoạt động tiếp theo đáng ngờ."
+    ],
+    "dau_hieu_nhan_biet": [
+      "Một nguồn liên hệ nhiều cổng hoặc nhiều đích trong thời gian ngắn.",
+      "Nhiều kết nối bị từ chối hoặc không hoàn tất.",
+      "Có thể là kiểm kê hợp lệ; cần đối chiếu lịch quét được phê duyệt."
+    ]
+  },
+  "Web Attack Brute Force": {
+    "mo_ta_ngan": "Lưu lượng có thể phù hợp với việc thử lặp thông tin đăng nhập trên ứng dụng web.",
+    "muc_do_nghiem_trong": "Cao",
+    "buoc_xu_ly": [
+      "Đối chiếu log xác thực để xác nhận số lần thất bại, tài khoản bị ảnh hưởng và nguồn yêu cầu.",
+      "Áp dụng rate limit hoặc biện pháp chống tự động hóa theo chính sách của ứng dụng.",
+      "Tăng giám sát đăng nhập và yêu cầu MFA cho tài khoản/rủi ro phù hợp.",
+      "Nếu xác nhận tài khoản bị xâm nhập, làm theo quy trình khóa/khôi phục tài khoản và thu hồi phiên.",
+      "Thông báo đội phụ trách danh tính và lưu bằng chứng; tránh khóa hàng loạt khi chưa xác minh."
+    ],
+    "dau_hieu_nhan_biet": [
+      "Nhiều lần đăng nhập thất bại trong khoảng thời gian ngắn.",
+      "Một nguồn thử nhiều tài khoản hoặc một tài khoản bị thử từ nhiều nguồn.",
+      "Đăng nhập thành công sau chuỗi thất bại cần được xác minh trong log xác thực."
+    ]
+  }
+}

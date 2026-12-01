@@ -1,0 +1,600 @@
+[
+  {
+    "sample": 1,
+    "nhan_thuc_te": "BENIGN",
+    "du_doan": {
+      "label": "BENIGN",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Fwd Header Length",
+          "value": 40.0,
+          "shap_value": 0.10502912942246118,
+          "importance": 0.10502912942246118
+        },
+        {
+          "feature": "Init Fwd Win Bytes",
+          "value": 64240.0,
+          "shap_value": 0.10328795580564029,
+          "importance": 0.10328795580564029
+        },
+        {
+          "feature": "Fwd IAT Std",
+          "value": 0.0,
+          "shap_value": 0.06765391020317012,
+          "importance": 0.06765391020317012
+        },
+        {
+          "feature": "Flow IAT Std",
+          "value": 0.0,
+          "shap_value": 0.0625353105646484,
+          "importance": 0.0625353105646484
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 12.0,
+          "shap_value": 0.05341887378678894,
+          "importance": 0.05341887378678894
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 11201.0,
+        "Flow Packets/s": 178.555486117311,
+        "Fwd Packets Length Total": 12.0,
+        "Total Fwd Packets": 2.0,
+        "Packet Length Mean": 6.0
+      }
+    },
+    "giai_thich": {
+      "label": "BENIGN",
+      "giai_thich": "Mo hinh du doan luong la BENIGN voi xac suat 1.0, dua tren cacdac diem nhu Fwd Header Length, Init Fwd Win Bytes va Flow Duration. Tuy nhien, cac feature duoc cung cap chua du de tu xac nhan toan bo he thong an toan va can doi chieu voi log.",
+      "muc_do": "Thấp",
+      "goi_y_xu_ly": [
+        "Đối chiếu kết quả với log ứng dụng, firewall và giám sát hiện có.",
+        "Kiểm tra các cảnh báo khác cùng thời điểm trước khi đóng sự cố.",
+        "Tiếp tục theo dõi nếu có dấu hiệu bất thường ở hệ thống khác.",
+        "Ghi nhận kết quả và ngưỡng mô hình để đánh giá false negative."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 2,
+    "nhan_thuc_te": "BENIGN",
+    "du_doan": {
+      "label": "BENIGN",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Init Fwd Win Bytes",
+          "value": -1.0,
+          "shap_value": 0.10724306859099797,
+          "importance": 0.10724306859099797
+        },
+        {
+          "feature": "Fwd Packet Length Mean",
+          "value": 40.0,
+          "shap_value": 0.08701204587501114,
+          "importance": 0.08701204587501114
+        },
+        {
+          "feature": "Fwd Packet Length Max",
+          "value": 40.0,
+          "shap_value": 0.06350808114801121,
+          "importance": 0.06350808114801121
+        },
+        {
+          "feature": "Fwd Header Length",
+          "value": 32.0,
+          "shap_value": 0.05356687574639341,
+          "importance": 0.05356687574639341
+        },
+        {
+          "feature": "Init Bwd Win Bytes",
+          "value": -1.0,
+          "shap_value": 0.052791050346918084,
+          "importance": 0.052791050346918084
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 23346.0,
+        "Flow Packets/s": 85.66778035,
+        "Fwd Packets Length Total": 40.0,
+        "Total Fwd Packets": 1.0,
+        "Packet Length Mean": 64.0
+      }
+    },
+    "giai_thich": {
+      "label": "BENIGN",
+      "giai_thich": "Mô hình dự đoán nhãn BENIGN với xác suất 1.0, cho thấy luồng mạng hiện tại được phân loại là bình thường dựa trên các đặc trưng như Init Fwd Win Bytes, Fwd Packet Length Mean và Flow Duration. Tuy nhiên, các feature được cung cấp chưa đủ để tự xác nhận toàn bộ hệ thống an toàn.",
+      "muc_do": "Thấp",
+      "goi_y_xu_ly": [
+        "Đối chiếu kết quả với log ứng dụng, firewall và giám sát hiện có.",
+        "Kiểm tra các cảnh báo khác cùng thời điểm trước khi đóng sự cố.",
+        "Tiếp tục theo dõi nếu có dấu hiệu bất thường ở hệ thống khác.",
+        "Ghi nhận kết quả và ngưỡng mô hình để đánh giá false negative."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 3,
+    "nhan_thuc_te": "DDoS",
+    "du_doan": {
+      "label": "DDoS",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Fwd Seg Size Min",
+          "value": 20.0,
+          "shap_value": 0.11532627593155555,
+          "importance": 0.11532627593155555
+        },
+        {
+          "feature": "Fwd Packet Length Mean",
+          "value": 6.0,
+          "shap_value": 0.11503843850513092,
+          "importance": 0.11503843850513092
+        },
+        {
+          "feature": "Fwd Packet Length Max",
+          "value": 6.0,
+          "shap_value": 0.11176432890947005,
+          "importance": 0.11176432890947005
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 30.0,
+          "shap_value": 0.09034543970325101,
+          "importance": 0.09034543970325101
+        },
+        {
+          "feature": "Packet Length Mean",
+          "value": 6.0,
+          "shap_value": 0.08254600774144079,
+          "importance": 0.08254600774144079
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 10054739.0,
+        "Flow Packets/s": 0.49727795,
+        "Fwd Packets Length Total": 30.0,
+        "Total Fwd Packets": 5.0,
+        "Packet Length Mean": 6.0
+      }
+    },
+    "giai_thich": {
+      "label": "DDoS",
+      "giai_thich": "Hệ thống dự đoán lưu lượng đạt nhãn DDoS với xác suất 1.0, dựa trên các đặc trưng như kích thước gói tin chuyển tiếp tối thiểu (Fwd Seg Size Min) là 20.0, chiều dài trung bình gói tin chuyển tiếp (Fwd Packet Length Mean) là 6.0 và tổng thời gian dòng dữ liệu (Flow Duration) là 10054739.0. Lưu lượng có thể phù hợp với kiểu từ chối dịch vụ phân tán, làm suy giảm khả năng phục vụ theo mô tả từ playbook.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Xác minh mức tăng lưu lượng và ảnh hưởng dịch vụ bằng dashboard, flow log và giám sát hạ tầng.",
+        "Đối chiếu nhiều nguồn và đích trong cửa sổ thời gian; không kết luận chỉ từ một dự đoán.",
+        "Kích hoạt quy trình chống DDoS đã được phê duyệt, như rate limit hoặc dịch vụ scrubbing.",
+        "Phối hợp với đội mạng/nhà cung cấp và ưu tiên duy trì dịch vụ thiết yếu.",
+        "Lưu log, mốc thời gian và thay đổi cấu hình để phục vụ điều tra."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 4,
+    "nhan_thuc_te": "DDoS",
+    "du_doan": {
+      "label": "DDoS",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Fwd Packet Length Mean",
+          "value": 8.666666984558105,
+          "shap_value": 0.14196847065146068,
+          "importance": 0.14196847065146068
+        },
+        {
+          "feature": "Fwd Packet Length Max",
+          "value": 20.0,
+          "shap_value": 0.12079520563141027,
+          "importance": 0.12079520563141027
+        },
+        {
+          "feature": "Fwd Seg Size Min",
+          "value": 20.0,
+          "shap_value": 0.11031723193149227,
+          "importance": 0.11031723193149227
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 26.0,
+          "shap_value": 0.09572615767148016,
+          "importance": 0.09572615767148016
+        },
+        {
+          "feature": "Packet Length Mean",
+          "value": 1292.5555419921875,
+          "shap_value": 0.09367312548931968,
+          "importance": 0.09367312548931968
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 1688283.0,
+        "Flow Packets/s": 4.738542057,
+        "Fwd Packets Length Total": 26.0,
+        "Total Fwd Packets": 3.0,
+        "Packet Length Mean": 1292.5555419921875
+      }
+    },
+    "giai_thich": {
+      "label": "DDoS",
+      "giai_thich": "Hệ thống phát hiện cảnh báo DDoS với xác suất 1.0 dựa trên các đặc trưng lưu lượng như chiều dài gói tin trung bình (Packet Length Mean là 1292.55) và chiều dài gói tin chuyển tiếp (Fwd Packet Length Mean là 8.67, Fwd Packets Length Total là 26.0). Lưu lượng này có thời gian luồng là 1688283.0 và tốc độ gói là 4.74 gói/giây.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Xác minh mức tăng lưu lượng và ảnh hưởng dịch vụ bằng dashboard, flow log và giám sát hạ tầng.",
+        "Đối chiếu nhiều nguồn và đích trong cửa sổ thời gian; không kết luận chỉ từ một dự đoán.",
+        "Kích hoạt quy trình chống DDoS đã được phê duyệt, như rate limit hoặc dịch vụ scrubbing.",
+        "Phối hợp với đội mạng/nhà cung cấp và ưu tiên duy trì dịch vụ thiết yếu.",
+        "Lưu log, mốc thời gian và thay đổi cấu hình để phục vụ điều tra."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 5,
+    "nhan_thuc_te": "DoS Slowhttptest",
+    "du_doan": {
+      "label": "DoS Slowhttptest",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Flow IAT Mean",
+          "value": 15900000.0,
+          "shap_value": 0.13066476699270596,
+          "importance": 0.13066476699270596
+        },
+        {
+          "feature": "Flow Packets/s",
+          "value": 0.071893461,
+          "shap_value": 0.08015056914582894,
+          "importance": 0.08015056914582894
+        },
+        {
+          "feature": "Bwd Packet Length Max",
+          "value": 0.0,
+          "shap_value": 0.07128767073061647,
+          "importance": 0.07128767073061647
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 528.0,
+          "shap_value": 0.060654402350988304,
+          "importance": 0.060654402350988304
+        },
+        {
+          "feature": "Bwd Packets/s",
+          "value": 0.02696004882454872,
+          "shap_value": 0.0603849078817704,
+          "importance": 0.0603849078817704
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 111275767.0,
+        "Flow Packets/s": 0.071893461,
+        "Fwd Packets Length Total": 528.0,
+        "Total Fwd Packets": 5.0,
+        "Packet Length Mean": 58.66666793823242
+      }
+    },
+    "giai_thich": {
+      "label": "DoS Slowhttptest",
+      "giai_thich": "Hệ thống phát hiện lưu lượng phù hợp với kiểu tấn công DoS Slowhttptest (xác suất 1.0) dựa trên các đặc trưng như thời gian giữa các luồng (Flow IAT Mean 15,900,000.0) và tốc độ gói tin thấp (Flow Packets/s 0.07). Lưu lượng này có thể làm cạn kiệt tài nguyên kết nối của dịch vụ web.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Kiểm tra số kết nối đồng thời, thời lượng kết nối và tài nguyên máy chủ bằng log/monitoring.",
+        "Xác minh ảnh hưởng tới dịch vụ và loại trừ tải hợp lệ hoặc sự cố ứng dụng.",
+        "Áp dụng giới hạn timeout/kết nối theo quy trình đã được kiểm thử.",
+        "Bật biện pháp bảo vệ tại reverse proxy/WAF nếu có và theo dõi tác động tới người dùng hợp lệ.",
+        "Lưu bằng chứng và chuyển đội ứng cứu nếu mức ảnh hưởng tiếp tục tăng."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 6,
+    "nhan_thuc_te": "DoS Slowhttptest",
+    "du_doan": {
+      "label": "DoS Slowhttptest",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Flow IAT Mean",
+          "value": 10500000.0,
+          "shap_value": 0.19036262927368452,
+          "importance": 0.19036262927368452
+        },
+        {
+          "feature": "Flow Packets/s",
+          "value": 0.110932663,
+          "shap_value": 0.13880729272333958,
+          "importance": 0.13880729272333958
+        },
+        {
+          "feature": "Fwd Header Length",
+          "value": 280.0,
+          "shap_value": 0.07752943290098335,
+          "importance": 0.07752943290098335
+        },
+        {
+          "feature": "Fwd IAT Std",
+          "value": 11900000.0,
+          "shap_value": 0.06458014870033067,
+          "importance": 0.06458014870033067
+        },
+        {
+          "feature": "Bwd Packets/s",
+          "value": 0.0,
+          "shap_value": 0.05636912261860601,
+          "importance": 0.05636912261860601
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 63101343.0,
+        "Flow Packets/s": 0.110932663,
+        "Fwd Packets Length Total": 0.0,
+        "Total Fwd Packets": 7.0,
+        "Packet Length Mean": 0.0
+      }
+    },
+    "giai_thich": {
+      "label": "DoS Slowhttptest",
+      "giai_thich": "Hệ thống phát hiện cảnh báo DoS Slowhttptest với xác suất 1.0 dựa trên các đặc trưng lưu lượng như thời gian giữa các gói tin (Flow IAT Mean), tốc độ gói tin thấp (Flow Packets/s), và độ dài tiêu đề gói tin. Lưu lượng này phù hợp với kiểu giữ kết nối HTTP chậm làm cạn kiệt tài nguyên kết nối của dịch vụ theo mô tả trong playbook.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Kiểm tra số kết nối đồng thời, thời lượng kết nối và tài nguyên máy chủ bằng log/monitoring.",
+        "Xác minh ảnh hưởng tới dịch vụ và loại trừ tải hợp lệ hoặc sự cố ứng dụng.",
+        "Áp dụng giới hạn timeout/kết nối theo quy trình đã được kiểm thử.",
+        "Bật biện pháp bảo vệ tại reverse proxy/WAF nếu có và theo dõi tác động tới người dùng hợp lệ.",
+        "Lưu bằng chứng và chuyển đội ứng cứu nếu mức ảnh hưởng tiếp tục tăng."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 7,
+    "nhan_thuc_te": "PortScan",
+    "du_doan": {
+      "label": "PortScan",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Fwd Packet Length Mean",
+          "value": 4.0,
+          "shap_value": 0.10617850637030257,
+          "importance": 0.10617850637030257
+        },
+        {
+          "feature": "Packet Length Mean",
+          "value": 3.0,
+          "shap_value": 0.09659766138772144,
+          "importance": 0.09659766138772144
+        },
+        {
+          "feature": "Fwd IAT Std",
+          "value": 0.0,
+          "shap_value": 0.06773838010315583,
+          "importance": 0.06773838010315583
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 8.0,
+          "shap_value": 0.061911236986888205,
+          "importance": 0.061911236986888205
+        },
+        {
+          "feature": "Flow IAT Mean",
+          "value": 294.5,
+          "shap_value": 0.061671395184275155,
+          "importance": 0.061671395184275155
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 589.0,
+        "Flow Packets/s": 5093.378608,
+        "Fwd Packets Length Total": 8.0,
+        "Total Fwd Packets": 2.0,
+        "Packet Length Mean": 3.0
+      }
+    },
+    "giai_thich": {
+      "label": "PortScan",
+      "giai_thich": "Hệ thống phát hiện lưu lượng mang nhãn PortScan với xác suất 1.0, dựa trên các đặc trưng như Fwd Packet Length Mean (4.0), Packet Length Mean (3.0), Fwd IAT Std (0.0), Fwd Packets Length Total (8.0) và Flow IAT Mean (294.5). Thời gian luồng kéo dài 589.0 với tổng số gói tin chiều đi là 2.0 và tổng độ dài gói tin chiều đi là 8.0.",
+      "muc_do": "Trung bình",
+      "goi_y_xu_ly": [
+        "Đối chiếu nguồn, đích và các cổng được chạm tới trong firewall/flow log.",
+        "Kiểm tra xem nguồn có phải scanner nội bộ hoặc hoạt động kiểm thử được phê duyệt không.",
+        "Nếu chưa được phép, giới hạn hoặc chặn nguồn theo quy trình và đánh giá ảnh hưởng trước khi áp dụng.",
+        "Kiểm tra dịch vụ lộ ra ngoài và rà soát log đăng nhập/ứng dụng liên quan.",
+        "Ghi nhận thời điểm, phạm vi và chuyển cấp nếu phát hiện hoạt động tiếp theo đáng ngờ."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 8,
+    "nhan_thuc_te": "PortScan",
+    "du_doan": {
+      "label": "PortScan",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Fwd Packet Length Mean",
+          "value": 4.0,
+          "shap_value": 0.10619236877974149,
+          "importance": 0.10619236877974149
+        },
+        {
+          "feature": "Packet Length Mean",
+          "value": 3.0,
+          "shap_value": 0.09660828573335876,
+          "importance": 0.09660828573335876
+        },
+        {
+          "feature": "Fwd IAT Std",
+          "value": 0.0,
+          "shap_value": 0.06773940422225189,
+          "importance": 0.06773940422225189
+        },
+        {
+          "feature": "Fwd Packets Length Total",
+          "value": 8.0,
+          "shap_value": 0.06170719741509017,
+          "importance": 0.06170719741509017
+        },
+        {
+          "feature": "Flow IAT Mean",
+          "value": 325.0,
+          "shap_value": 0.061637109106251656,
+          "importance": 0.061637109106251656
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 650.0,
+        "Flow Packets/s": 4615.384615,
+        "Fwd Packets Length Total": 8.0,
+        "Total Fwd Packets": 2.0,
+        "Packet Length Mean": 3.0
+      }
+    },
+    "giai_thich": {
+      "label": "PortScan",
+      "giai_thich": "Hệ thống phát hiện lưu lượng phù hợp với hoạt động PortScan (dò cổng) với xác suất 1.0, dựa trên các đặc trưng như Fwd Packet Length Mean (4.0), Packet Length Mean (3.0), Fwd IAT Std (0.0), Fwd Packets Length Total (8.0) và Flow IAT Mean (325.0) trong tổng thời gian luồng là 650.0. Hoạt động này có thể nhằm tìm các dịch vụ mạng đang mở.",
+      "muc_do": "Trung bình",
+      "goi_y_xu_ly": [
+        "Đối chiếu nguồn, đích và các cổng được chạm tới trong firewall/flow log.",
+        "Kiểm tra xem nguồn có phải scanner nội bộ hoặc hoạt động kiểm thử được phê duyệt không.",
+        "Nếu chưa được phép, giới hạn hoặc chặn nguồn theo quy trình và đánh giá ảnh hưởng trước khi áp dụng.",
+        "Kiểm tra dịch vụ lộ ra ngoài và rà soát log đăng nhập/ứng dụng liên quan.",
+        "Ghi nhận thời điểm, phạm vi và chuyển cấp nếu phát hiện hoạt động tiếp theo đáng ngờ."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 9,
+    "nhan_thuc_te": "Web Attack Brute Force",
+    "du_doan": {
+      "label": "Web Attack Brute Force",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Flow Packets/s",
+          "value": 0.739501801,
+          "shap_value": 0.11221335976755618,
+          "importance": 0.11221335976755618
+        },
+        {
+          "feature": "Flow IAT Mean",
+          "value": 1803015.625,
+          "shap_value": 0.108496348830738,
+          "importance": 0.108496348830738
+        },
+        {
+          "feature": "Fwd IAT Mean",
+          "value": 2704523.5,
+          "shap_value": 0.10145458591038703,
+          "importance": 0.10145458591038703
+        },
+        {
+          "feature": "Bwd Packets/s",
+          "value": 0.18487544357776642,
+          "shap_value": 0.07720674862673071,
+          "importance": 0.07720674862673071
+        },
+        {
+          "feature": "Flow Duration",
+          "value": 5409047.0,
+          "shap_value": 0.07177850469149173,
+          "importance": 0.07177850469149173
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 5409047.0,
+        "Flow Packets/s": 0.739501801,
+        "Fwd Packets Length Total": 0.0,
+        "Total Fwd Packets": 3.0,
+        "Packet Length Mean": 0.0
+      }
+    },
+    "giai_thich": {
+      "label": "Web Attack Brute Force",
+      "giai_thich": "Hệ thống dự đoán lưu lượng là Web Attack Brute Force với xác suất 1.0, dựa trên các đặc trưng về lưu lượng như Flow Packets/s (0.74), Flow IAT Mean (1803015.63), Fwd IAT Mean (2704523.5), Bwd Packets/s (0.18) và Flow Duration (5409047.0). Theo playbook, lưu lượng này phù hợp với việc thử lặp thông tin đăng nhập trên ứng dụng web.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Đối chiếu log xác thực để xác nhận số lần thất bại, tài khoản bị ảnh hưởng và nguồn yêu cầu.",
+        "Áp dụng rate limit hoặc biện pháp chống tự động hóa theo chính sách của ứng dụng.",
+        "Tăng giám sát đăng nhập và yêu cầu MFA cho tài khoản/rủi ro phù hợp.",
+        "Nếu xác nhận tài khoản bị xâm nhập, làm theo quy trình khóa/khôi phục tài khoản và thu hồi phiên.",
+        "Thông báo đội phụ trách danh tính và lưu bằng chứng; tránh khóa hàng loạt khi chưa xác minh."
+      ],
+      "nguon": "llm"
+    }
+  },
+  {
+    "sample": 10,
+    "nhan_thuc_te": "Web Attack Brute Force",
+    "du_doan": {
+      "label": "Web Attack Brute Force",
+      "probability": 1.0,
+      "top_features": [
+        {
+          "feature": "Flow IAT Mean",
+          "value": 1692478.625,
+          "shap_value": 0.11980419627526041,
+          "importance": 0.11980419627526041
+        },
+        {
+          "feature": "Flow Packets/s",
+          "value": 0.787799196,
+          "shap_value": 0.10725683990048282,
+          "importance": 0.10725683990048282
+        },
+        {
+          "feature": "Flow Duration",
+          "value": 5077436.0,
+          "shap_value": 0.09085040481717621,
+          "importance": 0.09085040481717621
+        },
+        {
+          "feature": "Bwd Packets/s",
+          "value": 0.1969497948884964,
+          "shap_value": 0.08987881664252372,
+          "importance": 0.08987881664252372
+        },
+        {
+          "feature": "Fwd IAT Mean",
+          "value": 2538718.0,
+          "shap_value": 0.08531768568397936,
+          "importance": 0.08531768568397936
+        }
+      ],
+      "flow_metrics": {
+        "Flow Duration": 5077436.0,
+        "Flow Packets/s": 0.787799196,
+        "Fwd Packets Length Total": 0.0,
+        "Total Fwd Packets": 3.0,
+        "Packet Length Mean": 0.0
+      }
+    },
+    "giai_thich": {
+      "label": "Web Attack Brute Force",
+      "giai_thich": "Hệ thống phát hiện lưu lượng phù hợp với cảnh báo Web Attack Brute Force với xác suất 1.0, dựa trên các chỉ số luồng như Flow IAT Mean (1692478.625), Flow Packets/s (0.787799196) và Flow Duration (5077436.0). Theo playbook, dấu hiệu này tương ứng với việc thử lặp thông tin đăng nhập trên ứng dụng web.",
+      "muc_do": "Cao",
+      "goi_y_xu_ly": [
+        "Đối chiếu log xác thực để xác nhận số lần thất bại, tài khoản bị ảnh hưởng và nguồn yêu cầu.",
+        "Áp dụng rate limit hoặc biện pháp chống tự động hóa theo chính sách của ứng dụng.",
+        "Tăng giám sát đăng nhập và yêu cầu MFA cho tài khoản/rủi ro phù hợp.",
+        "Nếu xác nhận tài khoản bị xâm nhập, làm theo quy trình khóa/khôi phục tài khoản và thu hồi phiên.",
+        "Thông báo đội phụ trách danh tính và lưu bằng chứng; tránh khóa hàng loạt khi chưa xác minh."
+      ],
+      "nguon": "llm"
+    }
+  }
+]

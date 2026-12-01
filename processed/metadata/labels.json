@@ -1,0 +1,16 @@
+{
+  "label_to_id": {
+    "BENIGN": 0,
+    "DDoS": 1,
+    "DoS Slowhttptest": 2,
+    "PortScan": 3,
+    "Web Attack Brute Force": 4
+  },
+  "id_to_label": {
+    "0": "BENIGN",
+    "1": "DDoS",
+    "2": "DoS Slowhttptest",
+    "3": "PortScan",
+    "4": "Web Attack Brute Force"
+  }
+}
