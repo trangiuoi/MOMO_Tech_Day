@@ -41,7 +41,9 @@ html, body, [class*="css"], .stApp, p, div, span, label, input, select, textarea
 code, pre {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
-
+span[data-testid="stIconMaterial"], .material-symbols-rounded {
+    font-family: 'Material Symbols Rounded' !important;
+}
 /* Nền tổng thể trắng hồng nhẹ */
 .stApp {
     background: linear-gradient(180deg, #FFF5F9 0%, #FAFAFC 28%, #FAFAFC 100%);
@@ -341,20 +343,23 @@ else:
     top_feat_cols = [c for c in feature_names[:5] if c in filtered_alerts.columns]
     display_cols = ["label", "probability"] + top_feat_cols
 
+    table_df = filtered_alerts[display_cols].copy()
+    table_df["probability"] = table_df["probability"] * 100
+
     col_cfg = {
         "label": st.column_config.TextColumn("Loại tấn công"),
         "probability": st.column_config.ProgressColumn(
             "Độ tin cậy",
             format="%.1f%%",
             min_value=0.0,
-            max_value=1.0,
+            max_value=100.0,
         ),
     }
     for col in top_feat_cols:
         col_cfg[col] = st.column_config.NumberColumn(col, format="%.2f")
 
     st.dataframe(
-        filtered_alerts[display_cols],
+        table_df,
         column_config=col_cfg,
         width="stretch",
     )
