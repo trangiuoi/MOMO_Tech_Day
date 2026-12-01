@@ -16,41 +16,173 @@ st.set_page_config(
     page_icon="🛡️",
     layout="wide",
 )
+
+# --- GIAO DIỆN & NHẬN DIỆN THƯƠNG HIỆU MOMO ---
 st.markdown(
-    """
-    <style>
-    /* Đóng khung 4 thẻ thống kê KPI */
-    div[data-testid="stMetric"] {
-        background-color: rgba(216, 45, 139, 0.06);
-        border: 1px solid rgba(216, 45, 139, 0.25);
-        padding: 16px 20px;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    }
-    /* Bo tròn nút bấm chính và tạo hiệu ứng chuyển màu */
-    div.stButton > button[kind="primary"] {
-        background: linear-gradient(90deg, #A50064 0%, #D82D8B 100%);
-        border: none;
-        border-radius: 8px;
-        padding: 0.55rem 1.2rem;
-        font-weight: 600;
-        transition: transform 0.15s ease;
-    }
-    div.stButton > button[kind="primary"]:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(216, 45, 139, 0.35);
-    }
-    /* Bo tròn khung thông báo và bảng dữ liệu */
-    div[data-testid="stAlert"], div[data-testid="stDataFrame"] {
-        border-radius: 10px;
-    }
-    /* Ẩn menu hamburger và footer mặc định của Streamlit cho gọn */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    </style>
-    """,
-    unsafe_allow_html=True,
+"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --momo-pink: #D82D8B;
+    --momo-dark: #A50064;
+    --momo-soft: #FFF0F6;
+    --momo-border: #F5C2DF;
+    --momo-text: #1F2937;
+    --momo-muted: #6B7280;
+}
+
+/* Font chữ chuẩn MoMo cho toàn bộ giao diện */
+html, body, [class*="css"], .stApp, p, div, span, label, input, select, textarea, button, table {
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    color: var(--momo-text);
+}
+
+code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* Nền tổng thể trắng hồng nhẹ */
+.stApp {
+    background: linear-gradient(180deg, #FFF5F9 0%, #FAFAFC 28%, #FAFAFC 100%);
+}
+
+/* Thanh bên (Sidebar) */
+section[data-testid="stSidebar"] {
+    background-color: #FFF0F6;
+    border-right: 1px solid var(--momo-border);
+}
+
+/* Tiêu đề các mục */
+h1, h2, h3 {
+    color: var(--momo-dark) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+}
+
+/* Banner Header chính có Logo MoMo */
+.momo-hero {
+    background: linear-gradient(135deg, #FFFFFF 0%, #FFF0F6 65%, #FCE4F1 100%);
+    border: 1px solid var(--momo-border);
+    border-radius: 18px;
+    padding: 22px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 20px rgba(165, 0, 100, 0.07);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.momo-hero-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #A50064;
+    margin: 0 0 6px 0;
+    line-height: 1.25;
+}
+
+.momo-hero-sub {
+    font-size: 0.95rem;
+    color: #4B5563;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.momo-badge {
+    display: inline-block;
+    background: #D82D8B;
+    color: #FFFFFF !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+/* Khối Logo ở Sidebar */
+.momo-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #FFFFFF;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--momo-border);
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(165, 0, 100, 0.05);
+}
+
+/* 4 thẻ KPI thống kê */
+div[data-testid="stMetric"] {
+    background-color: #FFFFFF;
+    border: 1px solid var(--momo-border);
+    border-top: 4px solid var(--momo-pink);
+    padding: 16px 20px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(165, 0, 100, 0.05);
+}
+
+div[data-testid="stMetricLabel"] p {
+    color: var(--momo-muted) !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+}
+
+div[data-testid="stMetricValue"] div {
+    color: var(--momo-dark) !important;
+    font-weight: 800 !important;
+}
+
+/* Nút bấm chính phong cách MoMo */
+div.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #A50064 0%, #D82D8B 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 0.55rem 1.4rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(216, 45, 139, 0.28);
+    transition: all 0.18s ease;
+}
+
+div.stButton > button[kind="primary"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(216, 45, 139, 0.4);
+}
+
+div.stButton > button[kind="primary"] p {
+    color: #FFFFFF !important;
+}
+
+/* Nút tải file mẫu */
+div.stDownloadButton > button {
+    border: 1.5px solid var(--momo-pink) !important;
+    color: var(--momo-dark) !important;
+    background-color: #FFFFFF !important;
+    border-radius: 999px !important;
+    font-weight: 600 !important;
+    width: 100%;
+}
+
+div.stDownloadButton > button:hover {
+    background-color: #FCE4F1 !important;
+}
+
+/* Bo tròn khung thông báo & bảng dữ liệu */
+div[data-testid="stAlert"], div[data-testid="stDataFrame"] {
+    border-radius: 14px !important;
+}
+
+/* Ẩn menu mặc định cho gọn giao diện */
+#MainMenu {visibility: hidden;}
+footer {visibility: hidden;}
+</style>
+""",
+unsafe_allow_html=True,
 )
+
 # Nạp API Key từ Streamlit Secrets (khi deploy) vào biến môi trường cho explainer.py
 try:
     for env_key in ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_REASONING_EFFORT"]:
@@ -91,11 +223,49 @@ def get_default_sample_df(feature_names: list) -> pd.DataFrame:
 
 model, feature_names, id_to_label, explainer = get_cached_model()
 
-# --- GIAO DIỆN CHÍNH ---
-st.title("🛡️ Trợ lý AI Phát hiện & Giải thích Xâm nhập Mạng")
-st.caption("Giải pháp hỗ trợ đội vận hành SOC Fintech phân loại lưu lượng mạng (Random Forest + SHAP) và đề xuất quy trình ứng phó tiếng Việt.")
+# --- BANNER HEADER CHÍNH VỚI LOGO MOMO ---
+st.markdown(
+"""
+<div class="momo-hero">
+<svg width="68" height="68" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+<defs>
+<linearGradient id="momoGradMain" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#D82D8B"/>
+<stop offset="100%" stop-color="#A50064"/>
+</linearGradient>
+</defs>
+<rect width="100" height="100" rx="24" fill="url(#momoGradMain)"/>
+<text x="50" y="44" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+<text x="50" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+</svg>
+<div>
+<span class="momo-badge">MoMo Tech Day • Fintech Security Operations</span>
+<div class="momo-hero-title">Trợ lý AI Phát hiện &amp; Giải thích Xâm nhập Mạng</div>
+<p class="momo-hero-sub">Giải pháp hỗ trợ đội vận hành SOC Fintech phân loại lưu lượng mạng (Random Forest + SHAP) và đề xuất quy trình ứng phó tiếng Việt.</p>
+</div>
+</div>
+""",
+unsafe_allow_html=True,
+)
 
 # --- THANH BÊN (SIDEBAR) ---
+st.sidebar.markdown(
+"""
+<div class="momo-sidebar-brand">
+<svg width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+<rect width="100" height="100" rx="24" fill="#D82D8B"/>
+<text x="50" y="44" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+<text x="50" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+</svg>
+<div>
+<div style="font-weight:800; color:#A50064; font-size:0.98rem; line-height:1.2;">MoMo AI SOC</div>
+<div style="font-size:0.76rem; color:#6B7280;">Hệ thống Giám sát An ninh</div>
+</div>
+</div>
+""",
+unsafe_allow_html=True,
+)
+
 st.sidebar.header("📂 Dữ liệu lưu lượng (Network Flows)")
 uploaded_file = st.sidebar.file_uploader(
     "Tải lên file CSV lưu lượng mạng để phân tích", type=["csv"]
@@ -129,7 +299,7 @@ if uploaded_file is not None:
         st.stop()
 else:
     raw_df = default_df
-    st.info("Đang hiển thị dữ liệu mẫu mặc định (10 luồng đại diện). Bạn có thể tải file CSV mẫu ở thanh bên trái và upload lại để kiểm thử.")
+    st.info("Đang hiển thị dữ liệu mẫu mặc định (100 luồng đại diện). Bạn có thể tải file CSV mẫu ở thanh bên trái và upload lại để kiểm thử.")
 
 # --- CHẠY PHÂN LOẠI ---
 try:
@@ -151,7 +321,11 @@ c4.metric("Tỷ lệ tấn công", f"{ratio:.1f}%")
 
 if not alerts_df.empty:
     st.markdown("**Phân bố cảnh báo theo loại tấn công:**")
-    st.bar_chart(alerts_df["label"].value_counts())
+    st.bar_chart(
+        alerts_df["label"].value_counts(),
+        horizontal=True,
+        color="#D82D8B",
+    )
 
 # --- 2. BẢNG DANH SÁCH CẢNH BÁO ---
 st.subheader("🚨 Danh sách Cảnh báo Phát hiện được")
@@ -164,10 +338,25 @@ else:
         default=sorted(alerts_df["label"].unique()),
     )
     filtered_alerts = alerts_df[alerts_df["label"].isin(filter_labels)]
-    display_cols = ["label", "probability"] + [c for c in feature_names[:5] if c in filtered_alerts.columns]
+    top_feat_cols = [c for c in feature_names[:5] if c in filtered_alerts.columns]
+    display_cols = ["label", "probability"] + top_feat_cols
+
+    col_cfg = {
+        "label": st.column_config.TextColumn("Loại tấn công"),
+        "probability": st.column_config.ProgressColumn(
+            "Độ tin cậy",
+            format="%.1f%%",
+            min_value=0.0,
+            max_value=1.0,
+        ),
+    }
+    for col in top_feat_cols:
+        col_cfg[col] = st.column_config.NumberColumn(col, format="%.2f")
+
     st.dataframe(
-        filtered_alerts[display_cols].style.format({"probability": "{:.2%}"}),
-        use_container_width=True,
+        filtered_alerts[display_cols],
+        column_config=col_cfg,
+        width="stretch",
     )
 
     # --- 3. CHI TIẾT CẢNH BÁO & GIẢI THÍCH BẰNG AI ---
@@ -212,7 +401,7 @@ else:
                 shap_df = pd.DataFrame(payload["top_features"])[
                     ["feature", "value", "shap_value"]
                 ]
-                st.dataframe(shap_df, use_container_width=True, hide_index=True)
+                st.dataframe(shap_df, width="stretch", hide_index=True)
 
             with col_right:
                 st.markdown("#### 🧠 Diễn giải & Khuyến nghị hành động")
