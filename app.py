@@ -1,10 +1,18 @@
 import json
 import os
+from html import escape as esc
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
-from alert_assistant.explainer import explain_alert
+from alert_assistant.explainer import PLAYBOOKS, explain_alert
+from alert_assistant.feature_info import (
+    LABEL_VI,
+    LAY_DESCRIPTIONS,
+    build_reasons,
+    load_benign_baseline,
+)
 from alert_assistant.predictor import (
     build_prediction_payload,
     load_model_bundle,
@@ -17,11 +25,19 @@ st.set_page_config(
     layout="wide",
 )
 
+ATTACK_COLORS = {
+    "DDoS": "#D82D8B",
+    "DoS Slowhttptest": "#A50064",
+    "PortScan": "#E879B9",
+    "Web Attack Brute Force": "#7C3AED",
+}
+
 # --- GIAO DIỆN & NHẬN DIỆN THƯƠNG HIỆU MOMO ---
+# Thang chữ: tiêu đề trang 1.7 / tiêu đề mục 1.3 / tiêu đề thẻ 1.05 / nội dung 0.95 / chú thích 0.82
 st.markdown(
-"""
+    """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
 :root {
     --momo-pink: #D82D8B;
@@ -30,159 +46,182 @@ st.markdown(
     --momo-border: #F5C2DF;
     --momo-text: #1F2937;
     --momo-muted: #6B7280;
+    --ok: #15803D;   --ok-bg: #DCFCE7;
+    --warn: #B45309; --warn-bg: #FEF3C7;
+    --bad: #B91C1C;  --bad-bg: #FEE2E2;
 }
 
-/* Font chữ chuẩn MoMo cho toàn bộ giao diện */
 html, body, [class*="css"], .stApp, p, div, span, label, input, select, textarea, button, table {
     font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    color: var(--momo-text);
 }
-
 code, pre {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
 span[data-testid="stIconMaterial"], .material-symbols-rounded {
     font-family: 'Material Symbols Rounded' !important;
 }
-/* Nền tổng thể trắng hồng nhẹ */
-.stApp {
-    background: linear-gradient(180deg, #FFF5F9 0%, #FAFAFC 28%, #FAFAFC 100%);
-}
 
-/* Thanh bên (Sidebar) */
+.stApp {
+    color: var(--momo-text);
+    background: linear-gradient(180deg, #FFF5F9 0%, #FAFAFC 26%, #FAFAFC 100%);
+}
+.stApp p, .stApp li, .stApp label { font-size: 0.95rem; line-height: 1.6; }
+.block-container { padding-top: 2.2rem; max-width: 1180px; }
+
 section[data-testid="stSidebar"] {
     background-color: #FFF0F6;
     border-right: 1px solid var(--momo-border);
 }
+section[data-testid="stSidebar"] h2 { font-size: 1.05rem !important; }
 
-/* Tiêu đề các mục */
-h1, h2, h3 {
-    color: var(--momo-dark) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.01em;
-}
+h1, h2, h3 { color: var(--momo-dark) !important; font-weight: 700 !important; letter-spacing: -0.01em; }
 
-/* Banner Header chính có Logo MoMo */
+/* ---------- Banner đầu trang ---------- */
 .momo-hero {
     background: linear-gradient(135deg, #FFFFFF 0%, #FFF0F6 65%, #FCE4F1 100%);
     border: 1px solid var(--momo-border);
-    border-radius: 18px;
-    padding: 22px 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 6px 20px rgba(165, 0, 100, 0.07);
-    display: flex;
-    align-items: center;
-    gap: 20px;
+    border-radius: 20px;
+    padding: 24px 30px;
+    box-shadow: 0 8px 24px rgba(165, 0, 100, 0.07);
+    display: flex; align-items: center; gap: 22px;
 }
-
-.momo-hero-title {
-    font-size: 1.65rem;
-    font-weight: 800;
-    color: #A50064;
-    margin: 0 0 6px 0;
-    line-height: 1.25;
-}
-
-.momo-hero-sub {
-    font-size: 0.95rem;
-    color: #4B5563;
-    margin: 0;
-    line-height: 1.5;
-}
-
+.momo-hero-title { font-size: 1.7rem; font-weight: 700; color: var(--momo-dark); margin: 0 0 6px 0; line-height: 1.25; }
+.momo-hero-sub { font-size: 0.95rem; color: #4B5563; margin: 0; line-height: 1.6; max-width: 62ch; }
 .momo-badge {
-    display: inline-block;
-    background: #D82D8B;
-    color: #FFFFFF !important;
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 999px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
+    display: inline-block; background: var(--momo-pink); color: #FFFFFF;
+    font-size: 0.78rem; font-weight: 600; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px;
 }
 
-/* Khối Logo ở Sidebar */
+/* ---------- Hướng dẫn 3 bước (thật sự là một chuỗi thao tác) ---------- */
+.howto { display: flex; gap: 12px; margin: 14px 0 6px 0; }
+.howto-step {
+    flex: 1; display: flex; gap: 12px; align-items: flex-start;
+    background: #FFFFFF; border: 1px solid var(--momo-border); border-radius: 14px; padding: 12px 14px;
+}
+.howto-num {
+    flex: 0 0 26px; height: 26px; border-radius: 50%;
+    background: var(--momo-pink); color: #fff; font-weight: 700; font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center;
+}
+.howto-title { font-weight: 600; font-size: 0.92rem; color: var(--momo-text); }
+.howto-desc { font-size: 0.82rem; color: var(--momo-muted); line-height: 1.45; }
+
 .momo-sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #FFFFFF;
-    padding: 12px 14px;
-    border-radius: 14px;
-    border: 1px solid var(--momo-border);
-    margin-bottom: 16px;
-    box-shadow: 0 2px 8px rgba(165, 0, 100, 0.05);
+    display: flex; align-items: center; gap: 12px; background: #FFFFFF;
+    padding: 12px 14px; border-radius: 14px; border: 1px solid var(--momo-border);
+    margin-bottom: 16px; box-shadow: 0 2px 8px rgba(165, 0, 100, 0.05);
 }
 
-/* 4 thẻ KPI thống kê */
-div[data-testid="stMetric"] {
-    background-color: #FFFFFF;
-    border: 1px solid var(--momo-border);
-    border-top: 4px solid var(--momo-pink);
-    padding: 16px 20px;
-    border-radius: 14px;
-    box-shadow: 0 4px 14px rgba(165, 0, 100, 0.05);
+/* ---------- Tiêu đề mục ---------- */
+.sec { margin: 30px 0 4px 0; }
+.sec-title { font-size: 1.3rem; font-weight: 700; color: var(--momo-dark); line-height: 1.3; }
+.sec-sub { font-size: 0.9rem; color: var(--momo-muted); margin-top: 2px; }
+
+/* ---------- Thẻ số liệu ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0 6px 0; }
+.kpi {
+    background: #FFFFFF; border: 1px solid var(--momo-border); border-top: 4px solid var(--momo-pink);
+    border-radius: 14px; padding: 14px 18px;
+}
+.kpi.ok { border-top-color: #22C55E; }
+.kpi.warn { border-top-color: #F59E0B; }
+.kpi-label { font-size: 0.84rem; color: var(--momo-muted); font-weight: 500; }
+.kpi-value { font-size: 1.9rem; font-weight: 700; color: var(--momo-dark); line-height: 1.2; margin: 2px 0; }
+.kpi-sub { font-size: 0.8rem; color: var(--momo-muted); }
+
+/* ---------- Biểu đồ phân bố ---------- */
+.bars { background: #FFFFFF; border: 1px solid var(--momo-border); border-radius: 14px; padding: 16px 20px; margin-top: 8px; }
+.bar-row { display: grid; grid-template-columns: 250px 1fr 90px; gap: 14px; align-items: center; padding: 6px 0; }
+.bar-label { font-size: 0.9rem; font-weight: 500; }
+.bar-track { background: #F3F4F6; border-radius: 999px; height: 12px; overflow: hidden; }
+.bar-fill { height: 12px; border-radius: 999px; }
+.bar-val { font-size: 0.9rem; font-weight: 600; text-align: right; }
+.bar-val span { color: var(--momo-muted); font-weight: 400; }
+
+/* ---------- Nhãn mức độ ---------- */
+.sev { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+.sev.high { background: var(--bad-bg); color: var(--bad); }
+.sev.mid { background: var(--warn-bg); color: var(--warn); }
+.sev.low { background: var(--ok-bg); color: var(--ok); }
+
+/* ---------- Thẻ điều tra ---------- */
+.case-head {
+    background: #FFFFFF; border: 1px solid var(--momo-border); border-left: 6px solid var(--momo-pink);
+    border-radius: 14px; padding: 16px 22px; margin: 16px 0 14px 0;
+}
+.case-title { font-size: 1.15rem; font-weight: 700; color: var(--momo-dark); margin: 6px 0 2px 0; }
+.case-meta { font-size: 0.88rem; color: var(--momo-muted); }
+
+.panel-title { font-size: 1.05rem; font-weight: 600; color: var(--momo-dark); margin: 4px 0 2px 0; }
+.panel-sub { font-size: 0.84rem; color: var(--momo-muted); margin-bottom: 12px; }
+
+.reason { background: #FFFFFF; border: 1px solid var(--momo-border); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+.reason-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.reason-name { font-weight: 600; font-size: 0.95rem; }
+.reason-pct { font-weight: 600; font-size: 0.88rem; color: var(--momo-dark); white-space: nowrap; }
+.reason-track { background: #F3F4F6; border-radius: 999px; height: 8px; margin: 6px 0 8px 0; overflow: hidden; }
+.reason-fill { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #A50064, #D82D8B); }
+.reason-cmp { font-size: 0.9rem; }
+.reason-why { font-size: 0.84rem; color: var(--momo-muted); margin-top: 2px; line-height: 1.5; }
+
+.ai-hero {
+    background: linear-gradient(135deg, #FFFFFF 0%, #FFF0F6 100%); border: 1px solid var(--momo-border);
+    border-radius: 14px; padding: 18px 22px; margin-bottom: 12px;
+}
+.ai-headline { font-size: 1.2rem; font-weight: 700; color: var(--momo-dark); line-height: 1.4; }
+.ai-analogy { font-size: 0.95rem; color: #4B5563; margin-top: 8px; line-height: 1.6; }
+.ai-block { background: #FFFFFF; border: 1px solid var(--momo-border); border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+.ai-block-title { font-weight: 600; font-size: 0.95rem; color: var(--momo-dark); margin-bottom: 6px; }
+.ai-block ul { margin: 0; padding-left: 1.2rem; }
+.ai-block li { margin-bottom: 4px; }
+.ai-impact { background: #FFFBEB; border-color: #FDE68A; }
+.todo { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #F3F4F6; }
+.todo:first-of-type { border-top: none; }
+.todo-num {
+    flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--momo-soft); color: var(--momo-dark);
+    border: 1px solid var(--momo-border); font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+}
+.todo-text { font-size: 0.95rem; line-height: 1.55; }
+
+.disclaimer { font-size: 0.82rem; color: var(--momo-muted); margin-top: 4px; line-height: 1.5; }
+.footer-note {
+    margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--momo-border);
+    font-size: 0.8rem; color: var(--momo-muted); line-height: 1.6;
 }
 
-div[data-testid="stMetricLabel"] p {
-    color: var(--momo-muted) !important;
-    font-weight: 600 !important;
-    font-size: 0.88rem !important;
-}
-
-div[data-testid="stMetricValue"] div {
-    color: var(--momo-dark) !important;
-    font-weight: 800 !important;
-}
-
-/* Nút bấm chính phong cách MoMo */
+/* ---------- Nút ---------- */
 div.stButton > button[kind="primary"] {
     background: linear-gradient(90deg, #A50064 0%, #D82D8B 100%) !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 999px !important;
-    padding: 0.55rem 1.4rem !important;
-    font-weight: 700 !important;
-    box-shadow: 0 4px 12px rgba(216, 45, 139, 0.28);
-    transition: all 0.18s ease;
+    color: #FFFFFF !important; border: none !important; border-radius: 999px !important;
+    padding: 0.55rem 1.4rem !important; font-weight: 600 !important;
+    box-shadow: 0 4px 12px rgba(216, 45, 139, 0.28); transition: all 0.18s ease;
 }
-
-div.stButton > button[kind="primary"]:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(216, 45, 139, 0.4);
-}
-
-div.stButton > button[kind="primary"] p {
-    color: #FFFFFF !important;
-}
-
-/* Nút tải file mẫu */
+div.stButton > button[kind="primary"]:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(216, 45, 139, 0.4); }
+div.stButton > button[kind="primary"] p { color: #FFFFFF !important; }
 div.stDownloadButton > button {
-    border: 1.5px solid var(--momo-pink) !important;
-    color: var(--momo-dark) !important;
-    background-color: #FFFFFF !important;
-    border-radius: 999px !important;
-    font-weight: 600 !important;
-    width: 100%;
+    border: 1.5px solid var(--momo-pink) !important; color: var(--momo-dark) !important;
+    background-color: #FFFFFF !important; border-radius: 999px !important; font-weight: 600 !important; width: 100%;
 }
+div.stDownloadButton > button:hover { background-color: #FCE4F1 !important; }
+button:focus-visible { outline: 3px solid #F5C2DF !important; outline-offset: 2px; }
 
-div.stDownloadButton > button:hover {
-    background-color: #FCE4F1 !important;
-}
+div[data-testid="stAlert"], div[data-testid="stDataFrame"] { border-radius: 14px !important; }
+div[data-testid="stExpander"] { border-radius: 12px; border-color: var(--momo-border); background: #FFFFFF; }
 
-/* Bo tròn khung thông báo & bảng dữ liệu */
-div[data-testid="stAlert"], div[data-testid="stDataFrame"] {
-    border-radius: 14px !important;
-}
-
-/* Ẩn menu mặc định cho gọn giao diện */
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
+
+@media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .howto { flex-direction: column; }
+    .bar-row { grid-template-columns: 1fr; gap: 4px; }
+    .bar-val { text-align: left; }
+    .momo-hero { flex-direction: column; align-items: flex-start; }
+}
 </style>
 """,
-unsafe_allow_html=True,
+    unsafe_allow_html=True,
 )
 
 # Nạp API Key từ Streamlit Secrets (khi deploy) vào biến môi trường cho explainer.py
@@ -194,6 +233,28 @@ except Exception:
     pass
 
 
+def md(markup: str):
+    """Hiển thị HTML. Bỏ thụt đầu dòng để Markdown không biến khối HTML thành code."""
+    cleaned = "\n".join(line.strip() for line in markup.strip().splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def section(title: str, sub: str = ""):
+    sub_html = f'<div class="sec-sub">{esc(sub)}</div>' if sub else ""
+    md(f'<div class="sec"><div class="sec-title">{esc(title)}</div>{sub_html}</div>')
+
+
+def severity_html(level: str) -> str:
+    text = (level or "").casefold()
+    if "thấp" in text:
+        css = "low"
+    elif "trung" in text:
+        css = "mid"
+    else:
+        css = "high"
+    return f'<span class="sev {css}">Mức độ {esc(level or "Cao")}</span>'
+
+
 @st.cache_resource
 def get_cached_model():
     return load_model_bundle()
@@ -201,7 +262,7 @@ def get_cached_model():
 
 @st.cache_data
 def get_default_sample_df(feature_names: list) -> pd.DataFrame:
-    """Tạo bộ dữ liệu mẫu 10 luồng mạng từ review_results.json để demo ngay khi mở web."""
+    """Tạo bộ dữ liệu mẫu từ review_results.json để demo ngay khi mở web."""
     sample_csv = Path("sample_data/demo_flows.csv")
     if sample_csv.exists():
         return pd.read_csv(sample_csv)
@@ -225,50 +286,50 @@ def get_default_sample_df(feature_names: list) -> pd.DataFrame:
 
 model, feature_names, id_to_label, explainer = get_cached_model()
 
-# --- BANNER HEADER CHÍNH VỚI LOGO MOMO ---
-st.markdown(
+# --- BANNER ĐẦU TRANG ---
+LOGO_SVG = """
+<svg width="{size}" height="{size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+<defs><linearGradient id="g{uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#D82D8B"/><stop offset="100%" stop-color="#A50064"/></linearGradient></defs>
+<rect width="100" height="100" rx="24" fill="url(#g{uid})"/>
+<text x="50" y="44" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+<text x="50" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
+</svg>
 """
+
+md(
+    f"""
 <div class="momo-hero">
-<svg width="68" height="68" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
-<defs>
-<linearGradient id="momoGradMain" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#D82D8B"/>
-<stop offset="100%" stop-color="#A50064"/>
-</linearGradient>
-</defs>
-<rect width="100" height="100" rx="24" fill="url(#momoGradMain)"/>
-<text x="50" y="44" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
-<text x="50" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
-</svg>
+{LOGO_SVG.format(size=68, uid="main")}
 <div>
-<span class="momo-badge">MoMo Tech Day • Fintech Security Operations</span>
-<div class="momo-hero-title">Trợ lý AI Phát hiện &amp; Giải thích Xâm nhập Mạng</div>
-<p class="momo-hero-sub">Giải pháp hỗ trợ đội vận hành SOC Fintech phân loại lưu lượng mạng (Random Forest + SHAP) và đề xuất quy trình ứng phó tiếng Việt.</p>
+<span class="momo-badge">MoMo Tech Day · Vận hành an ninh Fintech</span>
+<div class="momo-hero-title">Trợ lý AI phát hiện và giải thích xâm nhập mạng</div>
+<p class="momo-hero-sub">Tự động nhận diện lưu lượng mạng đáng ngờ, giải thích bằng tiếng Việt dễ hiểu và gợi ý việc cần làm, để cả người không chuyên IT cũng nắm được tình hình.</p>
 </div>
 </div>
-""",
-unsafe_allow_html=True,
-)
-
-# --- THANH BÊN (SIDEBAR) ---
-st.sidebar.markdown(
+<div class="howto">
+<div class="howto-step"><div class="howto-num">1</div><div><div class="howto-title">Chọn dữ liệu</div><div class="howto-desc">Dùng dữ liệu mẫu có sẵn hoặc tải file CSV ở thanh bên trái.</div></div></div>
+<div class="howto-step"><div class="howto-num">2</div><div><div class="howto-title">Chọn một cảnh báo</div><div class="howto-desc">Xem danh sách cảnh báo và chọn dòng muốn điều tra.</div></div></div>
+<div class="howto-step"><div class="howto-num">3</div><div><div class="howto-title">Nhờ AI giải thích</div><div class="howto-desc">Bấm nút phân tích để biết chuyện gì xảy ra và nên làm gì.</div></div></div>
+</div>
 """
-<div class="momo-sidebar-brand">
-<svg width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
-<rect width="100" height="100" rx="24" fill="#D82D8B"/>
-<text x="50" y="44" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
-<text x="50" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="33" letter-spacing="-1">mo</text>
-</svg>
-<div>
-<div style="font-weight:800; color:#A50064; font-size:0.98rem; line-height:1.2;">MoMo AI SOC</div>
-<div style="font-size:0.76rem; color:#6B7280;">Hệ thống Giám sát An ninh</div>
-</div>
-</div>
-""",
-unsafe_allow_html=True,
 )
 
-st.sidebar.header("📂 Dữ liệu lưu lượng (Network Flows)")
+# --- THANH BÊN ---
+st.sidebar.markdown(
+    f"""
+<div class="momo-sidebar-brand">
+{LOGO_SVG.format(size=40, uid="side")}
+<div>
+<div style="font-weight:700; color:#A50064; font-size:0.98rem; line-height:1.2;">MoMo AI SOC</div>
+<div style="font-size:0.78rem; color:#6B7280;">Hệ thống giám sát an ninh</div>
+</div>
+</div>
+""".replace("\n", " "),
+    unsafe_allow_html=True,
+)
+
+st.sidebar.header("📂 Dữ liệu lưu lượng")
 uploaded_file = st.sidebar.file_uploader(
     "Tải lên file CSV lưu lượng mạng để phân tích", type=["csv"]
 )
@@ -284,26 +345,31 @@ st.sidebar.download_button(
 st.sidebar.markdown("---")
 st.sidebar.info(
     "**5 nhóm lưu lượng hỗ trợ:**\n"
-    "- `BENIGN` (Bình thường)\n"
-    "- `DDoS`\n"
-    "- `DoS Slowhttptest`\n"
-    "- `PortScan`\n"
-    "- `Web Attack Brute Force`"
+    "- `BENIGN`: bình thường\n"
+    "- `DDoS`: dội yêu cầu giả\n"
+    "- `DoS Slowhttptest`: làm nghẽn bằng kết nối chậm\n"
+    "- `PortScan`: dò quét cổng\n"
+    "- `Web Attack Brute Force`: dò mật khẩu web"
 )
 
-# Đọc dữ liệu đầu vào
+# --- ĐỌC DỮ LIỆU ---
 if uploaded_file is not None:
     try:
         raw_df = pd.read_csv(uploaded_file)
-        st.success(f"Đã tải lên thành công file `{uploaded_file.name}` ({len(raw_df):,} dòng).")
+        st.success(f"Đã tải lên `{uploaded_file.name}` ({len(raw_df):,} dòng).")
     except Exception as e:
-        st.error(f"Không thể đọc file CSV: {e}")
+        st.error(f"Không đọc được file CSV: {e}. Hãy kiểm tra định dạng hoặc dùng file mẫu ở thanh bên trái.")
         st.stop()
+    source_id = f"{uploaded_file.name}:{uploaded_file.size}"
 else:
     raw_df = default_df
-    st.info("Đang hiển thị dữ liệu mẫu mặc định (100 luồng đại diện). Bạn có thể tải file CSV mẫu ở thanh bên trái và upload lại để kiểm thử.")
+    source_id = "default"
+    st.info(
+        f"Đang xem dữ liệu mẫu ({len(raw_df):,} luồng đại diện). "
+        "Bạn có thể tải file CSV mẫu ở thanh bên trái rồi upload lại để thử."
+    )
 
-# --- CHẠY PHÂN LOẠI ---
+# --- PHÂN LOẠI ---
 try:
     results_df = predict_batch(raw_df, model, feature_names, id_to_label)
 except ValueError as err:
@@ -311,28 +377,41 @@ except ValueError as err:
     st.stop()
 
 alerts_df = results_df[results_df["label"] != "BENIGN"].copy()
+baseline = load_benign_baseline(results_df, raw_df, feature_names)
 
 # --- 1. THỐNG KÊ TỔNG QUAN ---
-st.subheader("📊 Thống kê Lưu lượng & Cảnh báo")
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Tổng số luồng mạng", f"{len(results_df):,}")
-c2.metric("Luồng bình thường (BENIGN)", f"{(len(results_df) - len(alerts_df)):,}")
-c3.metric("Cảnh báo xâm nhập", f"{len(alerts_df):,}")
-ratio = (len(alerts_df) / len(results_df) * 100) if len(results_df) > 0 else 0
-c4.metric("Tỷ lệ tấn công", f"{ratio:.1f}%")
+section("Tổng quan lưu lượng và cảnh báo", "Hệ thống đã kiểm tra từng luồng mạng và gắn nhãn bình thường hoặc đáng ngờ.")
+total = len(results_df)
+n_alerts = len(alerts_df)
+ratio = (n_alerts / total * 100) if total > 0 else 0
+md(
+    f"""
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">Tổng số luồng mạng</div><div class="kpi-value">{total:,}</div><div class="kpi-sub">đã được kiểm tra</div></div>
+<div class="kpi ok"><div class="kpi-label">Luồng bình thường</div><div class="kpi-value">{total - n_alerts:,}</div><div class="kpi-sub">không có dấu hiệu bất thường</div></div>
+<div class="kpi warn"><div class="kpi-label">Cảnh báo xâm nhập</div><div class="kpi-value">{n_alerts:,}</div><div class="kpi-sub">cần người vận hành xem xét</div></div>
+<div class="kpi"><div class="kpi-label">Tỷ lệ tấn công</div><div class="kpi-value">{ratio:.1f}%</div><div class="kpi-sub">trên tổng số luồng</div></div>
+</div>
+"""
+)
 
 if not alerts_df.empty:
-    st.markdown("**Phân bố cảnh báo theo loại tấn công:**")
-    st.bar_chart(
-        alerts_df["label"].value_counts(),
-        horizontal=True,
-        color="#D82D8B",
-    )
+    counts = alerts_df["label"].value_counts()
+    top = counts.max()
+    bar_rows = ""
+    for name, count in counts.items():
+        color = ATTACK_COLORS.get(name, "#D82D8B")
+        bar_rows += (
+            f'<div class="bar-row"><div class="bar-label">{esc(LABEL_VI.get(name, name))}</div>'
+            f'<div class="bar-track"><div class="bar-fill" style="width:{count / top * 100:.1f}%;background:{color}"></div></div>'
+            f'<div class="bar-val">{count:,} <span>({count / n_alerts * 100:.0f}%)</span></div></div>'
+        )
+    md(f'<div class="bars">{bar_rows}</div>')
 
-# --- 2. BẢNG DANH SÁCH CẢNH BÁO ---
-st.subheader("🚨 Danh sách Cảnh báo Phát hiện được")
+# --- 2. DANH SÁCH CẢNH BÁO ---
+section("Danh sách cảnh báo", "Lọc theo loại tấn công, sau đó chọn một dòng ở phần điều tra bên dưới.")
 if alerts_df.empty:
-    st.success("Hệ thống an toàn: Không phát hiện luồng lưu lượng tấn công nào.")
+    st.success("Hệ thống an toàn: không phát hiện luồng lưu lượng tấn công nào.")
 else:
     filter_labels = st.multiselect(
         "Lọc theo loại tấn công:",
@@ -341,83 +420,166 @@ else:
     )
     filtered_alerts = alerts_df[alerts_df["label"].isin(filter_labels)]
     top_feat_cols = [c for c in feature_names[:5] if c in filtered_alerts.columns]
-    display_cols = ["label", "probability"] + top_feat_cols
 
-    table_df = filtered_alerts[display_cols].copy()
+    table_df = filtered_alerts[["label", "probability"] + top_feat_cols].copy()
+    table_df.insert(
+        1,
+        "muc_do",
+        table_df["label"].map(lambda x: PLAYBOOKS.get(x, {}).get("muc_do_nghiem_trong", "Cao")),
+    )
     table_df["probability"] = table_df["probability"] * 100
 
     col_cfg = {
         "label": st.column_config.TextColumn("Loại tấn công"),
+        "muc_do": st.column_config.TextColumn("Mức độ"),
         "probability": st.column_config.ProgressColumn(
-            "Độ tin cậy",
-            format="%.1f%%",
-            min_value=0.0,
-            max_value=100.0,
+            "Độ tin cậy", format="%.1f%%", min_value=0.0, max_value=100.0
         ),
     }
     for col in top_feat_cols:
         col_cfg[col] = st.column_config.NumberColumn(col, format="%.2f")
 
-    st.dataframe(
-        table_df,
-        column_config=col_cfg,
-        width="stretch",
-    )
+    st.dataframe(table_df, column_config=col_cfg, width="stretch")
 
-    # --- 3. CHI TIẾT CẢNH BÁO & GIẢI THÍCH BẰNG AI ---
-    st.markdown("---")
-    st.subheader("🔍 Điều tra Chi tiết & Gợi ý Xử lý từ Trợ lý AI")
+    # --- 3. ĐIỀU TRA CHI TIẾT ---
+    section("Điều tra chi tiết và gợi ý xử lý", "Chọn một cảnh báo, rồi để trợ lý AI giải thích bằng ngôn ngữ dễ hiểu.")
 
     alert_options = {
-        idx: f"Dòng #{idx} — {row['label']} (Độ tin cậy: {row['probability']:.1%})"
+        idx: f"Dòng #{idx} · {LABEL_VI.get(row['label'], row['label'])} · tin cậy {row['probability']:.0%}"
         for idx, row in filtered_alerts.iterrows()
     }
 
     if alert_options:
-        selected_idx = st.selectbox(
-            "Chọn một cảnh báo bên dưới để xem giải thích SHAP và Playbook ứng phó:",
-            options=list(alert_options.keys()),
-            format_func=lambda x: alert_options[x],
-        )
+        pick_col, mode_col = st.columns([2.2, 1])
+        with pick_col:
+            selected_idx = st.selectbox(
+                "Chọn cảnh báo cần điều tra:",
+                options=list(alert_options.keys()),
+                format_func=lambda x: alert_options[x],
+            )
+        with mode_col:
+            expert = st.toggle(
+                "Chế độ chuyên sâu",
+                value=False,
+                help="Bật nếu bạn là kỹ sư an ninh mạng: giải thích sẽ dùng thuật ngữ và số liệu kỹ thuật.",
+            )
+        mode = "chuyen_sau" if expert else "de_hieu"
 
         if "ai_explanations" not in st.session_state:
             st.session_state.ai_explanations = {}
+        cache_key = (source_id, selected_idx, mode)
 
-        if st.button("🤖 Phân tích & Giải thích bằng AI", type="primary"):
-            if selected_idx not in st.session_state.ai_explanations:
-                with st.spinner("Đang tính toán đặc trưng SHAP và tổng hợp khuyến nghị xử lý..."):
+        if st.button("🤖 Phân tích và giải thích bằng AI", type="primary"):
+            if cache_key not in st.session_state.ai_explanations:
+                with st.spinner("Đang phân tích luồng mạng và soạn giải thích..."):
                     payload = build_prediction_payload(
                         raw_df.loc[selected_idx], model, feature_names, id_to_label, explainer
                     )
-                    explanation = explain_alert(payload)
-                    st.session_state.ai_explanations[selected_idx] = (payload, explanation)
+                    reasons = build_reasons(payload["top_features"], baseline)
+                    explanation = explain_alert(
+                        {**payload, "reasons": reasons, "mode": mode}
+                    )
+                    st.session_state.ai_explanations[cache_key] = (payload, reasons, explanation)
 
-        if selected_idx in st.session_state.ai_explanations:
-            payload, explanation = st.session_state.ai_explanations[selected_idx]
+        if cache_key in st.session_state.ai_explanations:
+            payload, reasons, explanation = st.session_state.ai_explanations[cache_key]
+            label = payload["label"]
+            level = explanation.get("muc_do", "Cao")
 
-            col_left, col_right = st.columns([1, 1.6])
+            md(
+                f"""
+<div class="case-head">
+{severity_html(level)}
+<div class="case-title">{esc(LABEL_VI.get(label, label))}</div>
+<div class="case-meta">Dòng #{esc(str(selected_idx))} · độ tin cậy {payload['probability']:.1%}</div>
+</div>
+"""
+            )
+
+            col_left, col_right = st.columns([1, 1.35], gap="large")
+
             with col_left:
-                st.markdown("#### 📌 Chỉ số kỹ thuật & SHAP")
-                st.write(f"**Loại tấn công:** `{payload['label']}`")
-                st.write(f"**Xác suất dự đoán:** `{payload['probability']:.2%}`")
-                st.write(f"**Mức độ nghiêm trọng:** `{explanation.get('muc_do', 'Cao')}`")
+                md(
+                    """
+<div class="panel-title">Bằng chứng từ dữ liệu</div>
+<div class="panel-sub">Những dấu hiệu khiến hệ thống nghi ngờ, xếp theo mức ảnh hưởng.</div>
+"""
+                )
+                cards = ""
+                for r in reasons:
+                    cmp_html = (
+                        f'<div class="reason-cmp">Luồng này <b>{esc(r["so_sanh"])}</b>.</div>'
+                        if r["so_sanh"]
+                        else ""
+                    )
+                    cards += (
+                        f'<div class="reason"><div class="reason-top">'
+                        f'<span class="reason-name">{esc(r["ten"])}</span>'
+                        f'<span class="reason-pct">{r["ty_le"]}% ảnh hưởng</span></div>'
+                        f'<div class="reason-track"><div class="reason-fill" style="width:{r["ty_le"]}%"></div></div>'
+                        f'{cmp_html}<div class="reason-why">{esc(r["y_nghia"])}</div></div>'
+                    )
+                md(cards)
 
-                st.markdown("**Top 5 đặc trưng tác động mạnh nhất (SHAP):**")
-                shap_df = pd.DataFrame(payload["top_features"])[
-                    ["feature", "value", "shap_value"]
-                ]
-                st.dataframe(shap_df, width="stretch", hide_index=True)
+                with st.expander("Xem số liệu kỹ thuật (SHAP)"):
+                    st.caption(
+                        "SHAP đo mức mỗi đặc trưng đẩy mô hình về phía kết luận này. "
+                        "Số càng lớn, đặc trưng càng quan trọng với cảnh báo."
+                    )
+                    shap_df = pd.DataFrame(payload["top_features"])[
+                        ["feature", "value", "shap_value"]
+                    ]
+                    st.dataframe(shap_df, width="stretch", hide_index=True)
 
             with col_right:
-                st.markdown("#### 🧠 Diễn giải & Khuyến nghị hành động")
-                st.info(f"**Giải thích tình huống:**\n\n{explanation.get('giai_thich', '')}")
+                vi_du = explanation.get("vi_du_doi_thuong") or LAY_DESCRIPTIONS.get(label, "")
+                tom_tat = explanation.get("tom_tat") or explanation.get("giai_thich", "")
+                md(
+                    f"""
+<div class="ai-hero">
+<div class="ai-headline">{esc(tom_tat)}</div>
+<div class="ai-analogy">💡 {esc(vi_du)}</div>
+</div>
+"""
+                )
 
-                steps = explanation.get("goi_y_xu_ly", [])
-                steps_md = "\n".join([f"{i}. {step}" for i, step in enumerate(steps, start=1)])
-                st.warning(f"**Quy trình xử lý đề xuất (Playbook):**\n\n{steps_md}")
+                vi_sao = explanation.get("vi_sao_nghi_ngo", [])
+                if vi_sao:
+                    items = "".join(f"<li>{esc(x)}</li>" for x in vi_sao)
+                    md(
+                        f'<div class="ai-block"><div class="ai-block-title">Vì sao hệ thống nghi ngờ?</div><ul>{items}</ul></div>'
+                    )
 
-                nguon = explanation.get("nguon", "")
-                if nguon == "llm":
-                    st.caption("✅ Nguồn giải thích: Trợ lý AI (LLM) kết hợp Playbook chuẩn.")
+                if explanation.get("anh_huong"):
+                    md(
+                        f'<div class="ai-block ai-impact"><div class="ai-block-title">Nếu không xử lý</div>'
+                        f'<div class="todo-text">{esc(explanation["anh_huong"])}</div></div>'
+                    )
+
+                steps = explanation.get("viec_can_lam") or explanation.get("goi_y_xu_ly", [])
+                if steps:
+                    todo = "".join(
+                        f'<div class="todo"><div class="todo-num">{i}</div><div class="todo-text">{esc(step)}</div></div>'
+                        for i, step in enumerate(steps, start=1)
+                    )
+                    md(
+                        f'<div class="ai-block"><div class="ai-block-title">Việc cần làm</div>{todo}</div>'
+                    )
+
+                if explanation.get("nguon") == "llm":
+                    note = "✅ Giải thích do trợ lý AI soạn dựa trên playbook chuẩn của đội SOC."
                 else:
-                    st.caption("ℹ️ Nguồn giải thích: Playbook chuẩn dự phòng (chưa cấu hình hoặc hết hạn mức API LLM).")
+                    note = "ℹ️ Đang dùng playbook chuẩn dự phòng (chưa kết nối được trợ lý AI hoặc hết hạn mức)."
+                md(
+                    f'<div class="disclaimer">{note}<br>AI chỉ giải thích, loại tấn công do mô hình Random Forest quyết định. '
+                    "Mọi gợi ý cần người vận hành xác minh trước khi thực hiện.</div>"
+                )
+
+md(
+    """
+<div class="footer-note">
+Dữ liệu huấn luyện: CIC-IDS2017 (Canadian Institute for Cybersecurity, University of New Brunswick), là dữ liệu mô phỏng trong phòng thí nghiệm nên kết quả trên mạng thực tế có thể khác.<br>
+Hệ thống không thu thập hay gửi địa chỉ IP và thời gian tuyệt đối cho AI.
+</div>
+"""
+)
