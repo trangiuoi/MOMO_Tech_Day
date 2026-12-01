@@ -16,7 +16,41 @@ st.set_page_config(
     page_icon="🛡️",
     layout="wide",
 )
-
+st.markdown(
+    """
+    <style>
+    /* Đóng khung 4 thẻ thống kê KPI */
+    div[data-testid="stMetric"] {
+        background-color: rgba(216, 45, 139, 0.06);
+        border: 1px solid rgba(216, 45, 139, 0.25);
+        padding: 16px 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    /* Bo tròn nút bấm chính và tạo hiệu ứng chuyển màu */
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(90deg, #A50064 0%, #D82D8B 100%);
+        border: none;
+        border-radius: 8px;
+        padding: 0.55rem 1.2rem;
+        font-weight: 600;
+        transition: transform 0.15s ease;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(216, 45, 139, 0.35);
+    }
+    /* Bo tròn khung thông báo và bảng dữ liệu */
+    div[data-testid="stAlert"], div[data-testid="stDataFrame"] {
+        border-radius: 10px;
+    }
+    /* Ẩn menu hamburger và footer mặc định của Streamlit cho gọn */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 # Nạp API Key từ Streamlit Secrets (khi deploy) vào biến môi trường cho explainer.py
 try:
     for env_key in ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_REASONING_EFFORT"]:
