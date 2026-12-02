@@ -293,14 +293,14 @@ def get_default_sample_df(feature_names: list) -> pd.DataFrame:
 
 SCENARIO_DIR = Path("sample_data")
 SCENARIO_NAMES = {
-    "01_tong_hop": "Tổng hợp đại diện (đủ 5 loại lưu lượng)",
-    "02_ddos": "Chỉ DDoS (kèm luồng bình thường)",
+    "01_tong_hop": "Tổng hợp (đủ 5 loại)",
+    "02_ddos": "Chỉ DDoS",
     "03_dos_slowhttptest": "Chỉ DoS Slowhttptest",
     "04_portscan": "Chỉ PortScan",
     "05_web_attack_brute_force": "Chỉ Web Brute Force",
-    "06_binh_thuong": "Toàn lưu lượng bình thường (kiểm tra báo động nhầm)",
-    "07_ti_le_thuc_te": "Tỷ lệ thực tế (tấn công rất hiếm)",
-    "08_truong_hop_kho": "Trường hợp khó (mô hình dễ nhầm)",
+    "06_binh_thuong": "Chỉ lưu lượng bình thường",
+    "07_ti_le_thuc_te": "Tỷ lệ thực tế (tấn công hiếm)",
+    "08_truong_hop_kho": "Trường hợp khó",
 }
 
 
@@ -503,7 +503,7 @@ else:
 
     col_cfg = {
         "label": st.column_config.TextColumn("Loại tấn công"),
-        "muc_do": st.column_config.TextColumn("Mức độ"),
+        "muc_do": st.column_config.TextColumn("Mức độ", width="medium"),
         "probability": st.column_config.ProgressColumn(
             "Độ tin cậy", format="%.1f%%", min_value=0.0, max_value=100.0
         ),
