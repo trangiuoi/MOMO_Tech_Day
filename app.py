@@ -291,6 +291,29 @@ def get_default_sample_df(feature_names: list) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=feature_names)
 
 
+SCENARIO_DIR = Path("sample_data")
+SCENARIO_NAMES = {
+    "01_tong_hop": "Tổng hợp đại diện (đủ 5 loại lưu lượng)",
+    "02_ddos": "Chỉ DDoS (kèm luồng bình thường)",
+    "03_dos_slowhttptest": "Chỉ DoS Slowhttptest",
+    "04_portscan": "Chỉ PortScan",
+    "05_web_attack_brute_force": "Chỉ Web Brute Force",
+    "06_binh_thuong": "Toàn lưu lượng bình thường (kiểm tra báo động nhầm)",
+    "07_ti_le_thuc_te": "Tỷ lệ thực tế (tấn công rất hiếm)",
+    "08_truong_hop_kho": "Trường hợp khó (mô hình dễ nhầm)",
+}
+
+
+def list_scenarios():
+    files = sorted(SCENARIO_DIR.glob("*.csv")) if SCENARIO_DIR.exists() else []
+    return {SCENARIO_NAMES.get(f.stem, f.stem.replace("_", " ")): f for f in files}
+
+
+@st.cache_data
+def read_scenario(path_str: str) -> pd.DataFrame:
+    return pd.read_csv(path_str)
+
+
 model, feature_names, id_to_label, explainer = get_cached_model()
 
 # --- BANNER ĐẦU TRANG ---
@@ -337,11 +360,18 @@ st.sidebar.markdown(
 )
 
 st.sidebar.header("📂 Dữ liệu lưu lượng")
-uploaded_file = st.sidebar.file_uploader(
-    "Tải lên file CSV lưu lượng mạng để phân tích", type=["csv"]
-)
 
-default_df = get_default_sample_df(feature_names)
+scenarios = list_scenarios()
+if scenarios:
+    scenario_name = st.sidebar.selectbox("Chọn kịch bản mẫu", list(scenarios))
+    default_df = read_scenario(str(scenarios[scenario_name]))
+else:
+    scenario_name = "Dữ liệu mẫu"
+    default_df = get_default_sample_df(feature_names)
+
+uploaded_file = st.sidebar.file_uploader(
+    "Hoặc tải lên file CSV của bạn (sẽ thay thế kịch bản mẫu)", type=["csv"]
+)
 st.sidebar.download_button(
     label="⬇️ Tải CSV mẫu để thử",
     data=default_df.to_csv(index=False).encode("utf-8"),
@@ -370,11 +400,17 @@ if uploaded_file is not None:
     source_id = f"{uploaded_file.name}:{uploaded_file.size}"
 else:
     raw_df = default_df
-    source_id = "default"
+    source_id = f"scenario:{scenario_name}"
     st.info(
-        f"Đang xem dữ liệu mẫu ({len(raw_df):,} luồng đại diện). "
-        "Bạn có thể tải file CSV mẫu ở thanh bên trái rồi upload lại để thử."
+        f"Đang xem kịch bản: **{scenario_name}** ({len(raw_df):,} luồng). "
+        "Bạn có thể đổi kịch bản hoặc tải file CSV của mình ở thanh bên trái."
     )
+
+# Nếu file có cột true_label (nhãn thật), tách ra để đối chiếu sau khi dự đoán
+truth = None
+if "true_label" in raw_df.columns:
+    truth = raw_df["true_label"].astype(str)
+    raw_df = raw_df.drop(columns=["true_label"])
 
 # --- PHÂN LOẠI ---
 try:
@@ -401,6 +437,35 @@ md(
 </div>
 """
 )
+
+if truth is not None:
+    pred = results_df["label"]
+    truth = truth.loc[pred.index]
+    is_attack = truth != "BENIGN"
+    missed = int((is_attack & (pred == "BENIGN")).sum())
+    false_alarm = int((~is_attack & (pred != "BENIGN")).sum())
+    wrong_type = int((is_attack & (pred != "BENIGN") & (pred != truth)).sum())
+    match = float((pred == truth).mean() * 100)
+    section(
+        "Đối chiếu với nhãn thật",
+        "File này có nhãn thật nên hệ thống so kết quả dự đoán với đáp án.",
+    )
+    md(
+        f"""
+<div class="kpi-grid">
+<div class="kpi ok"><div class="kpi-label">Dự đoán khớp nhãn thật</div><div class="kpi-value">{match:.1f}%</div><div class="kpi-sub">{int((pred == truth).sum()):,} / {len(pred):,} luồng</div></div>
+<div class="kpi warn"><div class="kpi-label">Bỏ sót tấn công</div><div class="kpi-value">{missed:,}</div><div class="kpi-sub">tấn công bị gọi là bình thường</div></div>
+<div class="kpi warn"><div class="kpi-label">Báo động nhầm</div><div class="kpi-value">{false_alarm:,}</div><div class="kpi-sub">bình thường bị gọi là tấn công</div></div>
+<div class="kpi"><div class="kpi-label">Nhầm loại tấn công</div><div class="kpi-value">{wrong_type:,}</div><div class="kpi-sub">đúng là tấn công nhưng sai loại</div></div>
+</div>
+"""
+    )
+    with st.expander("Xem bảng đối chiếu chi tiết (hàng: nhãn thật, cột: dự đoán)"):
+        st.dataframe(pd.crosstab(truth, pred, rownames=["Nhãn thật"], colnames=["Dự đoán"]), width="stretch")
+        st.caption(
+            "Tỷ lệ khớp chỉ để tham khảo nhanh. Báo cáo chính thức dùng macro-F1 và recall từng loại "
+            "trên tập test đầy đủ, vì lưu lượng bình thường chiếm đa số trong dữ liệu thật."
+        )
 
 if not alerts_df.empty:
     counts = alerts_df["label"].value_counts()
@@ -451,8 +516,13 @@ else:
     # --- 3. ĐIỀU TRA CHI TIẾT ---
     section("Điều tra chi tiết và gợi ý xử lý", "Chọn một cảnh báo, rồi để trợ lý AI giải thích bằng ngôn ngữ dễ hiểu.")
 
+    def _mark(idx, label):
+        if truth is None:
+            return ""
+        return " · ✓ đúng" if truth.get(idx) == label else f" · ✗ thật là {truth.get(idx)}"
+
     alert_options = {
-        idx: f"Dòng #{idx} · {LABEL_VI.get(row['label'], row['label'])} · tin cậy {row['probability']:.0%}"
+        idx: f"Dòng #{idx} · {LABEL_VI.get(row['label'], row['label'])} · tin cậy {row['probability']:.0%}{_mark(idx, row['label'])}"
         for idx, row in filtered_alerts.iterrows()
     }
 
