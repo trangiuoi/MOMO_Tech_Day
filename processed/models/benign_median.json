@@ -1,0 +1,22 @@
+{
+  "Fwd Packet Length Mean": 40.0,
+  "Fwd Packet Length Max": 43.0,
+  "Fwd Packets Length Total": 74.0,
+  "Packet Length Mean": 65.400002,
+  "Init Fwd Win Bytes": 59.0,
+  "Flow IAT Max": 42104.5,
+  "Fwd Header Length": 64.0,
+  "Fwd IAT Mean": 47.0,
+  "Flow Packets/s": 72.5617,
+  "Fwd IAT Std": 0.0,
+  "Flow Duration": 49451.0,
+  "Total Fwd Packets": 2.0,
+  "Packet Length Max": 107.0,
+  "Fwd Seg Size Min": 20.0,
+  "Flow IAT Std": 11045.53125,
+  "Flow IAT Mean": 20459.333984,
+  "Bwd Packet Length Max": 102.0,
+  "Init Bwd Win Bytes": -1.0,
+  "Packet Length Variance": 1153.199951,
+  "Bwd Packets/s": 25.851818
+}
