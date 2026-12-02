@@ -44,6 +44,14 @@ FEATURE_INFO = {
         "Kích thước gói tin gửi đi nhỏ nhất",
         "Gói tin quá nhỏ hoặc rỗng thường gặp khi dò quét hệ thống.",
     ),
+    "Fwd IAT Std": (
+        "Độ thất thường của nhịp gửi gói tin đi",
+        "Cho biết nhịp gửi gói tin đều hay thất thường.",
+    ),
+    "Packet Length Max": (
+        "Kích thước gói tin lớn nhất trong toàn luồng",
+        "Cho biết luồng này có gói tin lớn hay chỉ toàn gói nhỏ.",
+    ),
     "Fwd Packet Length Std": (
         "Độ chênh lệch kích thước giữa các gói tin gửi đi",
         "Công cụ tấn công tự động thường gửi các gói rất đồng đều.",
@@ -210,6 +218,75 @@ FEATURE_INFO = {
     ),
 }
 
+# Giải nghĩa phụ thuộc hướng lệch so với mức bình thường (cao/thap).
+# Nhờ vậy câu giải nghĩa không bao giờ mâu thuẫn với dòng "cao gấp/thấp hơn X lần".
+DIRECTIONAL = {
+    "flow packets/s": {
+        "cao": "Tốc độ gửi gói tin rất nhanh, thường gặp khi hệ thống bị dội yêu cầu hàng loạt.",
+        "thap": "Tốc độ rất chậm so với bình thường, có thể gặp ở kiểu tấn công giữ kết nối chậm hoặc thử từng lượt.",
+    },
+    "fwd packets/s": {
+        "cao": "Bên ngoài gửi gói tin nhanh hơn hẳn người dùng thật.",
+        "thap": "Bên ngoài gửi gói tin rất chậm, có thể là kiểu tấn công cố tình gửi chậm.",
+    },
+    "bwd packets/s": {
+        "cao": "Hệ thống đích phản hồi dồn dập hơn bình thường vì phải xử lý nhiều yêu cầu.",
+        "thap": "Hệ thống đích phản hồi rất ít, gần như không trả lời hoặc trả lời chậm.",
+    },
+    "flow bytes/s": {
+        "cao": "Lượng dữ liệu mỗi giây tăng vọt, thường gặp khi hệ thống bị làm quá tải.",
+        "thap": "Lượng dữ liệu mỗi giây rất thấp, thường gặp ở kiểu tấn công gửi ít nhưng giữ kết nối.",
+    },
+    "flow iat mean": {
+        "cao": "Các gói tin cách nhau rất lâu, thường gặp ở kiểu tấn công cố tình gửi chậm để giữ kết nối.",
+        "thap": "Các gói tin dồn dập, cách nhau rất ngắn, là dấu hiệu máy tự động gửi liên tục.",
+    },
+    "flow iat max": {
+        "cao": "Có khoảng nghỉ rất dài giữa các gói tin, thường gặp khi kẻ tấn công giữ kết nối mở.",
+        "thap": "Không có khoảng nghỉ dài, luồng diễn ra liên tục.",
+    },
+    "fwd iat std": {
+        "cao": "Nhịp gửi gói tin rất thất thường: lúc dồn dập, lúc nghỉ rất lâu.",
+        "thap": "Nhịp gửi gói tin rất đều, giống phần mềm tự động.",
+    },
+    "packet length mean": {
+        "cao": "Gói tin lớn hơn bình thường, luồng này truyền nhiều dữ liệu hơn mức thường thấy.",
+        "thap": "Gói tin rất nhỏ so với bình thường, nhiều khi chỉ để 'gõ cửa' chứ không trao đổi nội dung thật.",
+    },
+    "packet length max": {
+        "cao": "Có gói tin rất lớn so với bình thường.",
+        "thap": "Ngay cả gói lớn nhất cũng nhỏ, luồng này gần như không mang nội dung thật.",
+    },
+    "fwd packet length mean": {
+        "cao": "Mỗi gói gửi đi lớn hơn bình thường, có thể đang đẩy nhiều dữ liệu.",
+        "thap": "Gói gửi đi rất nhỏ, kiểu thường dùng khi gửi hàng loạt yêu cầu hoặc dò quét.",
+    },
+    "fwd packet length max": {
+        "cao": "Có gói gửi đi rất lớn so với bình thường.",
+        "thap": "Ngay cả gói gửi đi lớn nhất cũng nhỏ, luồng này chủ yếu để 'gõ cửa'.",
+    },
+    "fwd packets length total": {
+        "cao": "Tổng dữ liệu gửi đi nhiều hơn hẳn bình thường.",
+        "thap": "Tổng dữ liệu gửi đi rất ít, luồng này chưa trao đổi nội dung thật.",
+    },
+    "total fwd packets": {
+        "cao": "Số gói tin gửi đi nhiều hơn hẳn bình thường.",
+        "thap": "Số gói tin gửi đi rất ít, thường gặp khi chỉ dò thử.",
+    },
+    "flow duration": {
+        "cao": "Kết nối kéo dài hơn bình thường, có thể là cách chiếm giữ tài nguyên.",
+        "thap": "Kết nối rất ngắn, thường gặp khi dò quét nhanh.",
+    },
+    "init fwd win bytes": {
+        "cao": "Mỗi công cụ thường đặt giá trị này cố định, nên giá trị lệch là dấu vân tay của công cụ tấn công.",
+        "thap": "Mỗi công cụ thường đặt giá trị này cố định, nên giá trị lệch là dấu vân tay của công cụ tấn công.",
+    },
+    "fwd seg size min": {
+        "cao": "Là dấu vân tay của phần mềm gửi gói tin, và giá trị này khác với lưu lượng bình thường.",
+        "thap": "Là dấu vân tay của phần mềm gửi gói tin, và giá trị này khác với lưu lượng bình thường.",
+    },
+}
+
 _FEATURE_LOOKUP = {name.casefold().strip(): value for name, value in FEATURE_INFO.items()}
 
 
@@ -218,9 +295,16 @@ def friendly_name(feature):
     return info[0] if info else str(feature)
 
 
-def feature_meaning(feature):
-    info = _FEATURE_LOOKUP.get(str(feature).casefold().strip())
-    return info[1] if info else _GENERIC_MEANING
+def feature_meaning(feature, direction=None):
+    """Câu giải nghĩa phù hợp với hướng lệch (cao/thap/gan) so với mức bình thường."""
+    variants = DIRECTIONAL.get(str(feature).casefold().strip())
+    if direction in ("cao", "thap"):
+        if variants and direction in variants:
+            return variants[direction]
+        return "Chỉ số này lệch khỏi mức bình thường và là một trong những tín hiệu mô hình dựa vào."
+    if direction == "gan":
+        return "Chỉ số này gần mức bình thường nhưng vẫn góp phần vào kết luận của mô hình."
+    return _GENERIC_MEANING
 
 
 def confidence_words(probability):
@@ -259,6 +343,24 @@ def compare_to_baseline(value, baseline):
     return "gần với mức bình thường"
 
 
+def direction_of(value, baseline):
+    """'cao' / 'thap' / 'gan' so với mức bình thường; None nếu không có mốc."""
+    try:
+        value, baseline = float(value), float(baseline)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(value) and math.isfinite(baseline)):
+        return None
+    if baseline == 0:
+        return "cao" if value > 0 else "gan"
+    ratio = value / baseline
+    if ratio >= 1.5:
+        return "cao"
+    if 0 <= ratio <= 0.67:
+        return "thap"
+    return "gan"
+
+
 def load_benign_baseline(results_df, raw_df, feature_names):
     """Mức 'bình thường' lấy từ các luồng BENIGN trong dữ liệu đang xem.
 
@@ -295,7 +397,7 @@ def build_reasons(top_features, baseline=None):
             {
                 "ten": friendly_name(name),
                 "so_sanh": compare_to_baseline(item.get("value"), base),
-                "y_nghia": feature_meaning(name),
+                "y_nghia": feature_meaning(name, direction_of(item.get("value"), base) if base is not None else None),
                 "ty_le": round(100 * weight / total),
             }
         )
